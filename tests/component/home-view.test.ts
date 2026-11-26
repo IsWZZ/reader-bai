@@ -16,7 +16,6 @@ import PaperInfoPanel from '@renderer/components/PaperInfoPanel.vue'
 import PaperTabs from '@renderer/components/PaperTabs.vue'
 import RightSidebar from '@renderer/components/RightSidebar.vue'
 import SettingsDialog from '@renderer/components/SettingsDialog.vue'
-import Toolbar from '@renderer/components/Toolbar.vue'
 import { useSettingsStore } from '@renderer/store/settings'
 import type { AiProfile, AppSettings, Paper, TranslationRequest } from '@renderer/types'
 
@@ -68,12 +67,7 @@ const openTranslation = async (wrapper: VueWrapper): Promise<void> => {
   await wrapper.vm.$nextTick()
 }
 
-const setSearch = async (wrapper: VueWrapper, value: string): Promise<void> => {
-  wrapper.findComponent(Toolbar).vm.$emit('update:searchQuery', value)
-  await wrapper.vm.$nextTick()
-}
-
-describe('Home search wiring', () => {
+describe('Home shell wiring', () => {
   beforeEach(async () => {
     setActivePinia(createPinia())
     window.api = {
@@ -84,26 +78,6 @@ describe('Home search wiring', () => {
       onTranslationChunk: vi.fn(() => vi.fn())
     } as unknown as Api
     await useSettingsStore().initialize()
-  })
-
-  it('passes the toolbar query to the library panel', async () => {
-    const wrapper = mountHome()
-
-    await setSearch(wrapper, 'attention')
-
-    expect(wrapper.findComponent(LibraryPanel).props('searchQuery')).toBe('attention')
-  })
-
-  it('opens the library when a query is entered', async () => {
-    const wrapper = mountHome()
-    wrapper.findComponent(ActivityBar).vm.$emit('toggle-library')
-    await wrapper.vm.$nextTick()
-    expect(wrapper.findComponent(LibraryPanel).exists()).toBe(false)
-
-    await setSearch(wrapper, 'attention')
-
-    expect(wrapper.findComponent(LibraryPanel).exists()).toBe(true)
-    expect(wrapper.findComponent(LibraryPanel).props('searchQuery')).toBe('attention')
   })
 
   it('opens AI settings instead of the translation panel when no AI is configured', async () => {
@@ -128,6 +102,34 @@ describe('Home search wiring', () => {
     const dialog = wrapper.findComponent(SettingsDialog)
     expect(dialog.props('open')).toBe(true)
     expect(dialog.props('initialSection')).toBe('basic')
+  })
+
+  it('drops the title bar strip in fullscreen', async () => {
+    const offFullScreen = vi.fn()
+    let onChange: ((value: boolean) => void) | undefined
+    window.api = {
+      ...(window.api as Api),
+      isFullScreen: vi.fn(async () => false),
+      onFullScreenChange: vi.fn((callback: (value: boolean) => void) => {
+        onChange = callback
+        return offFullScreen
+      })
+    } as unknown as Api
+
+    const wrapper = mountHome()
+    await flushPromises()
+    expect(wrapper.classes()).toContain('pt-10')
+
+    onChange?.(true)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.classes()).toContain('pt-0')
+
+    onChange?.(false)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.classes()).toContain('pt-10')
+
+    wrapper.unmount()
+    expect(offFullScreen).toHaveBeenCalled()
   })
 
   it('opens AI settings when the library requests configuration', async () => {
@@ -171,6 +173,26 @@ describe('Home search wiring', () => {
 
     expect(wrapper.findComponent(PaperInfoPanel).props('paper')).toMatchObject({ id: 'paper-2' })
     expect(wrapper.findComponent(PaperTabs).props('activeId')).toBe('paper-2')
+  })
+
+  it('keeps the paper info panel closed after the user closes it', async () => {
+    const wrapper = mountHome()
+    await selectPaper(wrapper)
+
+    wrapper.findComponent(RightSidebar).vm.$emit('close')
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findComponent(RightSidebar).exists()).toBe(false)
+
+    await selectPaper(wrapper, { ...PAPER, id: 'paper-2', path: '/papers/paper-2.pdf' })
+    expect(wrapper.findComponent(RightSidebar).exists()).toBe(false)
+
+    // 从论文库菜单显式打开后，后续切换论文恢复自动展示
+    wrapper.findComponent(LibraryPanel).vm.$emit('show-paper-info', PAPER)
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findComponent(PaperInfoPanel).exists()).toBe(true)
+
+    await selectPaper(wrapper, { ...PAPER, id: 'paper-3', path: '/papers/paper-3.pdf' })
+    expect(wrapper.findComponent(PaperInfoPanel).props('paper')).toMatchObject({ id: 'paper-3' })
   })
 
   it('keeps the translation panel open instead of opening paper info automatically', async () => {

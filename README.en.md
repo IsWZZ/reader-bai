@@ -25,7 +25,7 @@ Offline-first — reading, library management, and annotations need no network; 
 
 | Module                 | Description                                                                                 |
 | ---------------------- | ------------------------------------------------------------------------------------------- |
-| 📚 Local library       | Import PDFs, organize by spaces, search, and manage metadata                                |
+| 📚 Local library       | Import PDFs, organize by spaces, and manage metadata                                        |
 | 📖 PDF reading         | Lazy rendering, zoom, and cross-page text selection powered by pdf.js                       |
 | 🖍 Annotations          | Highlights and underlines, persisted per paper                                              |
 | 🌐 Selection translate | Click a word or double-click a sentence to translate it in the side panel; runs in its own process |

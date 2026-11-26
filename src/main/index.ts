@@ -17,6 +17,7 @@ import { registerAppIpc } from './ipc/app'
 import { registerCacheIpc } from './ipc/cache'
 import { registerLibraryIpc } from './ipc/library'
 import { registerSettingsIpc } from './ipc/settings'
+import { registerWindowIpc } from './ipc/window'
 
 // 平台外壳：只负责应用生命周期、持久化实例与各领域 IPC 的装配。
 // 业务逻辑放在 src/main/<domain>.ts，IPC 注册放在 src/main/ipc/。
@@ -72,6 +73,7 @@ app.whenReady().then(async () => {
   registerAppIpc({ paths, library, settings })
   registerCacheIpc()
   registerSettingsIpc(settings)
+  registerWindowIpc()
   translationModule.registerIpc()
 
   createWindow()

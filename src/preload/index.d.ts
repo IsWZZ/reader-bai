@@ -204,6 +204,10 @@ declare global {
     clearCache: () => Promise<void>
     /** 卸载应用：删除本地论文、标注、设置和 API Key 并退出；调用方负责先确认 */
     uninstallApp: () => Promise<void>
+    /** 主窗口当前是否处于全屏 */
+    isFullScreen: () => Promise<boolean>
+    /** 订阅全屏状态变化，返回取消订阅函数 */
+    onFullScreenChange: (callback: (fullScreen: boolean) => void) => () => void
     /** 启动翻译进程；活动栏点击时调用，启动后常驻到应用退出 */
     activateTranslation: () => Promise<void>
     /** 翻译一段选区文本，返回完整译文；增量通过 onTranslationChunk 推送 */

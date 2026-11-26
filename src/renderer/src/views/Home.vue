@@ -1,7 +1,9 @@
 <template>
-  <div class="flex flex-col h-screen bg-background overflow-hidden p-2 gap-1">
-    <Toolbar v-model:search-query="searchQuery" />
-    <div class="flex flex-1 overflow-hidden gap-0.5">
+  <div
+    class="app-drag flex flex-col h-screen bg-background overflow-hidden p-2 gap-1"
+    :class="isFullScreen ? 'pt-0' : 'pt-10'"
+  >
+    <div class="app-no-drag flex flex-1 overflow-hidden gap-0.5">
       <ActivityBar
         :is-library-open="isLibraryOpen"
         :is-translation-open="isTranslationOpen"
@@ -17,7 +19,6 @@
         v-model:width="libraryWidth"
         :expanded="!hasReadingArea"
         :current-paper-id="currentPaper?.id"
-        :search-query="searchQuery"
         @select-paper="handleSelectPaper"
         @update-paper="readingStore.syncPaper"
         @show-paper-info="showPaperInfo"
@@ -65,7 +66,7 @@
           :title="rightViewTitle"
           :icon="rightViewIcon"
           :close-label="rightViewCloseLabel"
-          @close="rightView = null"
+          @close="closeRightView"
         >
           <template #actions>
             <Button
@@ -90,8 +91,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
-import Toolbar from '@renderer/components/Toolbar.vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ActivityBar from '@renderer/components/ActivityBar.vue'
 import LibraryPanel from '@renderer/components/LibraryPanel.vue'
 import PdfViewer from '@renderer/components/PdfViewer.vue'
@@ -114,14 +114,17 @@ const minWidth = 200
 const maxWidth = 500
 const readingStore = useReadingStore()
 const currentPaper = computed(() => readingStore.activePaper)
-// 顶部搜索框控制书库面板的过滤
-const searchQuery = ref('')
 
 const translationStore = useTranslationStore()
 const settingsStore = useSettingsStore()
+// 全屏时 macOS 会隐藏红绿灯，顶部不再保留标题区留白
+const isFullScreen = ref(false)
+let stopFullScreenListener: (() => void) | undefined
 // 右侧栏同一时间只展示一个视图
 type RightView = typeof translationView.id | 'paper-info'
 const rightView = ref<RightView | null>(null)
+// 用户手动关闭论文信息后，切换论文不再自动弹回；从论文库菜单显式打开时恢复
+const paperInfoDismissed = ref(false)
 const isTranslationOpen = computed(() => rightView.value === translationView.id)
 const libraryPanelRef = ref<InstanceType<typeof LibraryPanel> | null>(null)
 type SettingsSection = 'basic' | 'ai' | 'library' | 'uninstall'
@@ -160,15 +163,20 @@ const rightSidebarMaxWidth = computed(() => {
 
 onMounted(() => {
   translationStore.initialize()
+  stopFullScreenListener = window.api?.onFullScreenChange?.((value) => {
+    isFullScreen.value = value
+  })
+  void window.api?.isFullScreen?.()?.then((value) => {
+    isFullScreen.value = value
+  })
+})
+
+onBeforeUnmount(() => {
+  stopFullScreenListener?.()
 })
 
 // 面板关闭时只记录选区；打开后再翻译最近一次选区
 watch(isTranslationOpen, (open) => translationStore.setAutoTranslate(open), { immediate: true })
-
-// 检索时确保书库可见，否则结果无处展示
-watch(searchQuery, (query) => {
-  if (query.trim()) isLibraryOpen.value = true
-})
 
 // 切换论文时清空译文
 watch(
@@ -202,15 +210,23 @@ const toggleTranslation = (): void => {
   rightView.value = translationView.id
 }
 
-const handleSelectPaper = (paper: Paper): void => {
-  readingStore.openPaper(paper)
-  // 阅读时默认在右侧展示论文信息；翻译面板已经占用右侧时不抢位置
-  if (rightView.value !== translationView.id) rightView.value = 'paper-info'
+const closeRightView = (): void => {
+  if (rightView.value === 'paper-info') paperInfoDismissed.value = true
+  rightView.value = null
 }
 
-// 论文库的「论文信息」：打开论文并唤起右侧信息面板
+const handleSelectPaper = (paper: Paper): void => {
+  readingStore.openPaper(paper)
+  // 阅读时默认在右侧展示论文信息；翻译面板占用右侧或用户手动关闭过时不抢位置
+  if (rightView.value !== translationView.id && !paperInfoDismissed.value) {
+    rightView.value = 'paper-info'
+  }
+}
+
+// 论文库的「论文信息」：打开论文并唤起右侧信息面板，同时恢复自动展示
 const showPaperInfo = (paper: Paper): void => {
   readingStore.openPaper(paper)
+  paperInfoDismissed.value = false
   rightView.value = 'paper-info'
 }
 
@@ -265,3 +281,14 @@ const startTranslationResize = (e: MouseEvent): void => {
   document.addEventListener('mouseup', onMouseUp)
 }
 </script>
+
+<style scoped>
+/* 顶部栏移除后，用外层留白保留窗口拖拽区域 */
+.app-drag {
+  -webkit-app-region: drag;
+}
+
+.app-no-drag {
+  -webkit-app-region: no-drag;
+}
+</style>

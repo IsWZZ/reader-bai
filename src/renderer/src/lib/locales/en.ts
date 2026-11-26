@@ -112,8 +112,6 @@ export const en = {
   'library.unfavorite': 'Remove {title} from favorites',
   'library.favoriteAction': 'Favorite',
   'library.unfavoriteAction': 'Unfavorite',
-  'library.search.empty': 'No papers match “{query}”',
-  'library.search.emptyHint': 'Try another title, author, venue, or DOI keyword',
   'library.metadata.view': 'Paper details',
   'library.metadata.edit': 'Edit paper details',
   'library.metadata.saveFailed': 'Failed to save paper details',
@@ -194,11 +192,5 @@ export const en = {
   'translation.error.environment': 'The AI service is not available in this environment',
   'translation.error.translate': 'Translation failed. Please try again.',
   'translation.error.tooLong': 'The selected text is too long (maximum {max} characters)',
-  'translation.error.activate': 'Could not start the translation process. Please try again.',
-
-  'toolbar.search': 'Search papers…',
-  'toolbar.searchLabel': 'Search papers',
-  'toolbar.clearSearch': 'Clear search',
-  'toolbar.home': 'Home',
-  'toolbar.reading': 'Reading'
+  'translation.error.activate': 'Could not start the translation process. Please try again.'
 } satisfies LocaleMessages

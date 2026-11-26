@@ -23,6 +23,7 @@
   - `cache:clear`：清理 Electron 的 HTTP、代码和 DNS 缓存，不碰 Cookie、书库或设置
   - `app:uninstall`：删除本地论文副本、`userData/Userdata` 和会话数据并退出；导入前的原始 PDF 保留。确认弹窗在渲染进程的卸载分区，主进程收到调用后直接执行
   - `translation:activate/translate/abort`，以及主进程推送的 `translation:chunk`
+  - `window:isFullScreen`，以及窗口全屏变化时推送的 `window:fullscreen-changed`
 - 文件访问只允许书库中已登记的路径；导入只接受系统对话框的结果；`library.directory` 只接受绝对路径或空字符串（默认 `userData/Userdata/papers`）。
 - 应用数据统一放在 `userData/Userdata`，与 Electron/Chromium 在 `userData` 根目录生成的缓存和配置分开；路径由 [user-data.ts](user-data.ts) 统一生成，启动时只负责创建目录。
 - `app:uninstall` 的清理逻辑在 [app-data.ts](app-data.ts)：只删除当前论文库目录内已登记的普通论文文件，再递归删除 `userData/Userdata`；自定义论文库目录本身、目录里的其他文件和符号链接都不动。删除前的确认由渲染进程的卸载分区负责，主进程不再弹原生确认框。

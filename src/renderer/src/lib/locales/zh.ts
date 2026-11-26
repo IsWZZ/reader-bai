@@ -104,8 +104,6 @@ export const zh = {
   'library.unfavorite': '取消收藏 {title}',
   'library.favoriteAction': '收藏',
   'library.unfavoriteAction': '取消收藏',
-  'library.search.empty': '没有匹配“{query}”的论文',
-  'library.search.emptyHint': '试试标题、作者、期刊或 DOI 中的其他关键词',
   'library.metadata.view': '论文信息',
   'library.metadata.edit': '编辑论文信息',
   'library.metadata.saveFailed': '保存论文信息失败',
@@ -183,11 +181,5 @@ export const zh = {
   'translation.error.environment': '当前环境无法调用 AI 服务',
   'translation.error.translate': '翻译失败，请稍后重试',
   'translation.error.tooLong': '选中的文本过长（最多 {max} 字符）',
-  'translation.error.activate': '翻译进程启动失败，请重试',
-
-  'toolbar.search': '搜索论文…',
-  'toolbar.searchLabel': '搜索论文',
-  'toolbar.clearSearch': '清除搜索',
-  'toolbar.home': '首页',
-  'toolbar.reading': '阅读'
+  'translation.error.activate': '翻译进程启动失败，请重试'
 } as const

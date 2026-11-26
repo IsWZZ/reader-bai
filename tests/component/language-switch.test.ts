@@ -26,7 +26,6 @@ const mountHome = (): VueWrapper =>
     attachTo: document.body,
     global: {
       stubs: {
-        Toolbar: true,
         LibraryPanel: true,
         PdfViewer: true,
         TranslationPanel: true

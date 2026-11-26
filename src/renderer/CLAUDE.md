@@ -6,7 +6,7 @@
 
 - 渲染进程不碰 Node、文件系统或 `ipcRenderer`；所有平台能力只通过 `window.api`。
 - `window.api` 可能为 `undefined`（测试环境或 preload 未加载），新代码先判空并优雅降级。
-- 不直接 `fetch` 外部服务，不持有 API Key；AI、检索和下载统一走主进程。
+- 不直接 `fetch` 外部服务，不持有 API Key；AI 和下载统一走主进程。
 - 类型：共享 API 类型在 [src/preload/index.d.ts](../preload/index.d.ts)，渲染侧副本在 [types.ts](src/types.ts)；引入应用数据新类型时两处同步。
 - 传给主进程的数据先转成普通对象（剥离 Vue 代理），不要直接发送 reactive/ref 对象。
 
@@ -16,8 +16,7 @@
 src/renderer/src/
   App.vue / main.ts / router/
   views/Home.vue               # 外壳：布局、面板编排
-  components/                  # ActivityBar、LibraryPanel、PdfViewer、
-                               # SettingsDialog、Toolbar
+  components/                  # ActivityBar、LibraryPanel、PdfViewer、SettingsDialog
   components/ui/               # shadcn-vue 生成代码
   modules/translation/         # B 层翻译模块的渲染侧：TranslationPanel + translation store
   store/                       # settings、reading
@@ -30,8 +29,7 @@ src/renderer/src/
 - `Home.vue` 只做外壳和面板编排；`PdfViewer.vue` 只负责阅读/选词/标注。
 - 阅读区多标签：`PaperTabs.vue` + [store/reading.ts](src/store/reading.ts) 保留最近打开的论文（上限 `MAX_OPEN_PAPERS`）。阅读区（`<main>`）只在打开论文后渲染；未打开时论文库面板用 `expanded` 撑满主区域，不额外做空状态占位。每个 `PdfViewer` 必须放在 `TabsContent` 的 `force-mount` 面板里，切换标签时保持挂载；不要改成 `v-if` 条件渲染，否则滚动位置和缩放会丢失。
 - 右侧栏统一由 `RightSidebar.vue` 提供外壳（aside、标题/图标、关闭按钮、尺寸），翻译和论文信息只提供内容，不要在内容组件里再写 `<aside>` 或头部。`Home.vue` 用 `rightView`（`translation` / `paper-info`）决定当前视图，同一时间只展示一个；翻译视图的标题、图标和组件来自 `@modules/translation/renderer` 的视图描述。右侧栏可拖拽到 900px；`Home.vue` 通过 `maxWidth` 保证 PDF 阅读区至少保留 320px，窗口变窄时右侧栏会收窄。
-- 论文信息：打开论文后右侧自动展示当前论文元数据（只读，与详情弹窗共用 `PaperMetadataView.vue`），点叉号关闭；论文库菜单「论文信息」重新唤起并切到该论文。翻译面板已打开时，点开论文不会自动抢占右侧。面板头部的「编辑」由 `Home.vue` 通过 `LibraryPanel` 的 `defineExpose(openMetadata)` 复用详情弹窗。书目信息更新后 `LibraryPanel` 的 `updatePaper` 事件经 `readingStore.syncPaper` 同步到已打开论文，面板和标签才不会显示旧数据。
-- 书库检索：输入框在 `Toolbar.vue`，`Home.vue` 持有查询词并传给 `LibraryPanel.vue`，只按已加载的标题/文件名和 `paper.metadata`（作者、期刊、DOI、关键词等）过滤；不要为此新增 IPC 或解析 PDF 全文（全文索引属于 B 层知识库）。
+- 论文信息：打开论文后右侧自动展示当前论文元数据（只读，与详情弹窗共用 `PaperMetadataView.vue`），点叉号关闭；用户手动关闭后，切换论文不再自动弹出，只有论文库菜单「论文信息」重新唤起并切到该论文时恢复自动展示。翻译面板已打开时，点开论文不会自动抢占右侧。面板头部的「编辑」由 `Home.vue` 通过 `LibraryPanel` 的 `defineExpose(openMetadata)` 复用详情弹窗。书目信息更新后 `LibraryPanel` 的 `updatePaper` 事件经 `readingStore.syncPaper` 同步到已打开论文，面板和标签才不会显示旧数据。
 - 收藏：每行有星标按钮，调 `window.api.setPaperFavorite(id, favorite)`；收藏的论文在所属空间（含未分类）内置顶，排序稳定、其余论文保持原顺序。收藏状态保存在 `library.json` 的 `paper.favorite`，不要放进设置或渲染进程本地状态。
 - 论文元数据：导入后由 `LibraryPanel.vue` 调 `window.api.analyzePaper(paperId)`，主进程负责读 PDF、调 AI 和 Crossref；渲染进程不解析全文、不发外部请求。`settings.library.autoAnalyze` 和 AI 配置共同决定是否自动解析，未配置 AI 时静默跳过。解析结果写入 `paper.metadata`，详情由 `PaperMetadataDialog.vue` 展示。AI 没解析出的字段可以在同一弹窗里手动编辑，保存走 `window.api.updatePaperMetadata(paperId, input)`，校验仍在主进程；用户手动改过的字段在重新解析时不会被覆盖。
 - 新功能做成独立组件 + store，通过 props/事件与外壳通信；不要塞进 `Home.vue` 或 `PdfViewer.vue`。
@@ -45,6 +43,7 @@ src/renderer/src/
   - 渲染进程只传选区原文和配置 id；系统提示词、进程生命周期、模型请求和 Key 都在模块主进程 / 翻译宿主一侧。
   - 关闭面板不会停止翻译进程；应用退出由主进程 `deactivate()` 停止。
 - 设置：AI 配置只拿到 `hasApiKey`；编辑时 Key 留空表示保留原 Key，不要尝试读取或回填 Key。
+- 窗口：`isFullScreen()` 查询当前全屏状态，`onFullScreenChange` 订阅变化并返回取消函数；`Home.vue` 据此在全屏时移除顶部标题区留白。订阅必须在组件卸载时取消。
 
 ## 翻译面板
 

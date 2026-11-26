@@ -22,6 +22,26 @@ test('starts with the library open and no papers', async () => {
   await app.close()
 })
 
+test('removes the title bar strip when the window enters fullscreen', async () => {
+  test.skip(process.platform !== 'darwin', 'macOS fullscreen behavior')
+
+  const { app, page } = await launchReader(userDataDir)
+  const root = page.locator('.app-drag')
+  await expect(root).toHaveClass(/pt-10/)
+
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setFullScreen(true)
+  })
+  await expect(root).toHaveClass(/pt-0/, { timeout: 15_000 })
+
+  await app.evaluate(({ BrowserWindow }) => {
+    BrowserWindow.getAllWindows()[0].setFullScreen(false)
+  })
+  await expect(root).toHaveClass(/pt-10/, { timeout: 15_000 })
+
+  await app.close()
+})
+
 test('opens and closes the settings dialog', async () => {
   const { app, page } = await launchReader(userDataDir)
 

@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 import { createTranslationApi } from '../modules/translation/preload/api'
 
 interface PaperAnnotation {
@@ -115,6 +115,16 @@ const api = {
     ipcRenderer.invoke('settings:update', patch),
   clearCache: (): Promise<void> => ipcRenderer.invoke('cache:clear'),
   uninstallApp: (): Promise<void> => ipcRenderer.invoke('app:uninstall'),
+  isFullScreen: (): Promise<boolean> => ipcRenderer.invoke('window:isFullScreen'),
+  onFullScreenChange: (callback: (fullScreen: boolean) => void): (() => void) => {
+    const listener = (_event: IpcRendererEvent, fullScreen: boolean): void => {
+      callback(fullScreen)
+    }
+    ipcRenderer.on('window:fullscreen-changed', listener)
+    return () => {
+      ipcRenderer.removeListener('window:fullscreen-changed', listener)
+    }
+  },
   ...createTranslationApi(ipcRenderer)
 }
 

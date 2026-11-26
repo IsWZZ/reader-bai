@@ -49,9 +49,11 @@ describe('preload bridge', () => {
         'deleteSpace',
         'getSettings',
         'importPaper',
+        'isFullScreen',
         'listAnnotations',
         'listPapers',
         'movePaper',
+        'onFullScreenChange',
         'onTranslationChunk',
         'readPaper',
         'removeAnnotations',
@@ -158,6 +160,9 @@ describe('preload bridge', () => {
     await api.uninstallApp()
     expect(electron.invoke).toHaveBeenLastCalledWith('app:uninstall')
 
+    await api.isFullScreen()
+    expect(electron.invoke).toHaveBeenLastCalledWith('window:isFullScreen')
+
     api.abortTranslation('r3')
     expect(electron.send).toHaveBeenCalledWith('translation:abort', 'r3')
   })
@@ -176,5 +181,24 @@ describe('preload bridge', () => {
 
     offChunk()
     expect(electron.removeListener).toHaveBeenCalledWith('translation:chunk', chunkListener)
+  })
+
+  it('subscribes and removes only its own fullscreen listener', () => {
+    const onFullScreen = vi.fn()
+    const offFullScreen = api.onFullScreenChange(onFullScreen)
+
+    expect(electron.on).toHaveBeenCalledWith('window:fullscreen-changed', expect.any(Function))
+    const [, fullScreenListener] = electron.on.mock.calls[0] as unknown as [
+      string,
+      (event: unknown, fullScreen: unknown) => void
+    ]
+    fullScreenListener({}, true)
+    expect(onFullScreen).toHaveBeenCalledWith(true)
+
+    offFullScreen()
+    expect(electron.removeListener).toHaveBeenCalledWith(
+      'window:fullscreen-changed',
+      fullScreenListener
+    )
   })
 })

@@ -72,20 +72,6 @@
               <p class="text-xs text-muted-foreground/70 mt-1">{{ t('library.emptyHint') }}</p>
             </div>
 
-            <!-- 检索无结果 -->
-            <div
-              v-else-if="loaded && searching && !hasSearchResults"
-              class="flex flex-col items-center justify-center h-full text-center p-6"
-            >
-              <SearchX class="size-12 text-muted-foreground/40 mb-3" />
-              <p class="text-sm text-muted-foreground">
-                {{ t('library.search.empty', { query: searchTerm }) }}
-              </p>
-              <p class="text-xs text-muted-foreground/70 mt-1">
-                {{ t('library.search.emptyHint') }}
-              </p>
-            </div>
-
             <!-- 空间与论文 -->
             <SidebarGroup
               v-for="group in groups"
@@ -360,14 +346,12 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
-  SearchX,
   Sparkles,
   Star,
   Trash2
 } from 'lucide-vue-next'
 import PaperMetadataDialog from '@renderer/components/PaperMetadataDialog.vue'
 import { t } from '@renderer/lib/i18n'
-import { filterPapers } from '@renderer/lib/library-search'
 import { readPdfTitle } from '@renderer/lib/pdf'
 import { useSettingsStore } from '@renderer/store/settings'
 import type { LibraryData, Paper, PaperMetadataInput, Space } from '@renderer/types'
@@ -392,18 +376,12 @@ const spaces = ref<Space[]>([])
 const papers = ref<Paper[]>([])
 // 折叠的空间（按分组 key 记录）
 const collapsedGroups = ref(new Set<string>())
-// 检索词来自顶部搜索栏；这里只过滤已加载的标题/文件名，不请求主进程
 const props = defineProps<{
   width: number
   /** 阅读区未打开时占满主区域，不再使用固定宽度 */
   expanded?: boolean
   currentPaperId?: string | null
-  searchQuery?: string
 }>()
-const searchTerm = computed(() => (props.searchQuery ?? '').trim())
-const searching = computed(() => searchTerm.value.length > 0)
-const visiblePapers = computed(() => filterPapers(papers.value, props.searchQuery ?? ''))
-const hasSearchResults = computed(() => visiblePapers.value.length > 0)
 
 const settingsStore = useSettingsStore()
 
@@ -511,10 +489,10 @@ const groups = computed<PaperGroup[]>(() => {
     key: space.id,
     space,
     name: space.name,
-    papers: favoritesFirst(visiblePapers.value.filter((paper) => paper.spaceId === space.id))
+    papers: favoritesFirst(papers.value.filter((paper) => paper.spaceId === space.id))
   }))
   const unassigned = favoritesFirst(
-    visiblePapers.value.filter(
+    papers.value.filter(
       (paper) => !paper.spaceId || !spaces.value.some((space) => space.id === paper.spaceId)
     )
   )
@@ -526,8 +504,7 @@ const groups = computed<PaperGroup[]>(() => {
       papers: unassigned
     })
   }
-  // 检索时只保留有命中的空间，避免整列空分组
-  return searching.value ? result.filter((group) => group.papers.length > 0) : result
+  return result
 })
 
 const moveTargets = computed<{ id: string | null; name: string }[]>(() => [
@@ -540,8 +517,7 @@ const applyState = (state: LibraryData): void => {
   papers.value = state.papers
 }
 
-// 检索时强制展开，否则命中结果可能被折叠的空间挡住
-const isCollapsed = (key: string): boolean => !searching.value && collapsedGroups.value.has(key)
+const isCollapsed = (key: string): boolean => collapsedGroups.value.has(key)
 
 const toggleGroup = (key: string): void => {
   const next = new Set(collapsedGroups.value)

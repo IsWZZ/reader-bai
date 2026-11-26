@@ -18,6 +18,12 @@ const openExternalSafely = (raw: string): void => {
   void shell.openExternal(raw)
 }
 
+const sendFullScreenState = (window: BrowserWindow): void => {
+  if (!window.isDestroyed()) {
+    window.webContents.send('window:fullscreen-changed', window.isFullScreen())
+  }
+}
+
 export const createWindow = (): void => {
   const mainWindow = new BrowserWindow({
     //默认的页面宽高
@@ -25,7 +31,8 @@ export const createWindow = (): void => {
     height: 670,
     // 控制红绿黄灯
     titleBarStyle: 'hidden',
-    trafficLightPosition: { x: 12, y: 12 },
+    // 与渲染进程顶部的 40px 透明标题区配合，让红绿灯在区域内垂直居中
+    trafficLightPosition: { x: 18, y: 14 },
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -43,6 +50,10 @@ export const createWindow = (): void => {
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
   })
+
+  // 全屏时 macOS 会隐藏红绿灯，渲染进程据此去掉顶部标题区留白
+  mainWindow.on('enter-full-screen', () => sendFullScreenState(mainWindow))
+  mainWindow.on('leave-full-screen', () => sendFullScreenState(mainWindow))
 
   // 应用自身不跳转到外部页面；外链一律交给系统浏览器，非 http(s) 直接丢弃
   mainWindow.webContents.on('will-navigate', (event, url) => {
