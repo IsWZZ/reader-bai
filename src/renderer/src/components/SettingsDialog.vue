@@ -225,10 +225,6 @@
             </div>
           </section>
 
-          <section v-else-if="activeSection === 'plugins'" class="space-y-4">
-            <PluginSettings />
-          </section>
-
           <section v-else class="space-y-4">
             <div>
               <h3 class="text-sm font-medium">{{ t('settings.ai.title') }}</h3>
@@ -472,7 +468,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@renderer/comp
 import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
 import { ToggleGroup, ToggleGroupItem } from '@renderer/components/ui/toggle-group'
-import PluginSettings from '@renderer/components/PluginSettings.vue'
 import { useSettingsStore } from '@renderer/store/settings'
 import { aiProfileLabel } from '@renderer/lib/ai'
 import { availableLocales, t } from '@renderer/lib/i18n'
@@ -481,7 +476,6 @@ import {
   EyeOff,
   FolderOpen,
   Moon,
-  Puzzle,
   SlidersHorizontal,
   Sparkles,
   Sun,
@@ -493,14 +487,13 @@ const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const settingsStore = useSettingsStore()
 
-type SectionId = 'basic' | 'ai' | 'library' | 'plugins' | 'uninstall'
+type SectionId = 'basic' | 'ai' | 'library' | 'uninstall'
 type IconComponent = typeof SlidersHorizontal
 
 const sections = computed<{ id: SectionId; label: string; icon: IconComponent }[]>(() => [
   { id: 'basic', label: t('settings.section.basic'), icon: SlidersHorizontal },
   { id: 'library', label: t('settings.section.libraryStorage'), icon: FolderOpen },
   { id: 'ai', label: t('settings.section.ai'), icon: Sparkles },
-  { id: 'plugins', label: t('settings.section.plugins'), icon: Puzzle },
   { id: 'uninstall', label: t('settings.section.uninstall'), icon: Trash2 }
 ])
 

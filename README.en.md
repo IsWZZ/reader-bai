@@ -30,10 +30,9 @@ Offline-first — reading, library management, and annotations need no network; 
 | 🖍 Annotations          | Highlights and underlines, persisted per paper                                              |
 | 🌐 Selection translate | Click a word or double-click a sentence to translate it in the side panel; runs in its own process |
 | 🤖 Metadata extraction | Multiple model configs, metadata extraction on import (AI + Crossref)                       |
-| 🧩 Plugin system       | Manifest validation, permission declarations, separate-process host, sandboxed plugin views |
 
-> Currently at the stage where layer A (platform core) and layer C (third-party plugin host) have
-> basic capabilities. Layer B built-in modules and layer D cloud services are not yet developed; see
+> Only layer A (platform core) and the B-layer translation module are implemented. The layer C
+> plugin host and layer D cloud services are not developed yet; see
 > [Product direction](#product-direction) below.
 
 ## Tech Stack
@@ -81,12 +80,12 @@ so the first install takes a while.
 ```text
 reader-bai/
 ├─ src/
-│  ├─ main/            # Electron main process: IPC, persistence, AI gateway, plugin host
-│  ├─ modules/         # Built-in B-layer modules (translation: own process, plugin-like)
+│  ├─ main/            # Electron main process: IPC, persistence, AI gateway
+│  ├─ modules/         # Built-in B-layer modules (translation: own process, module-like)
 │  ├─ preload/         # Minimal window.api bridge and type declarations
 │  └─ renderer/        # Vue 3 renderer: library, reader, translation panel, settings
 ├─ tests/              # unit / component / e2e
-├─ docs/               # Architecture, security, PDF, plugin views, testing
+├─ docs/               # Architecture, security, PDF, testing
 ├─ build/ resources/   # Packaging resources
 └─ out/                # Build output (not committed)
 ```
@@ -102,7 +101,7 @@ The long-term goal of `reader-bai` is an academic paper workbench, organized in 
 | -------------------------- | ------------------------------------------------------------------------------------- | -------------- |
 | **A. Platform core**       | Library, reading, annotations, settings                                               | Basic support  |
 | **B. Built-in modules**    | Translation, knowledge base, cloud lookup entry points, writing, recommendations, community client | Translation available |
-| **C. Third-party plugins** | Replaceable implementations such as search sources, model providers, export formats   | Host available |
+| **C. Third-party plugins** | Replaceable implementations such as search sources, model providers, export formats   | Deferred       |
 | **D. Cloud services**      | Account, sync, recommendations, community and search proxy backend                    | Planned        |
 
 Layering rules, extension points, and roadmap phases are in [docs/architecture.md](docs/architecture.md).
@@ -112,7 +111,7 @@ Layering rules, extension points, and roadmap phases are in [docs/architecture.m
 - API keys, tokens, file paths, and network requests exist only in the main process; the renderer never sees plaintext keys.
 - The renderer does not touch Node or the filesystem, and treats `window.api` as potentially `undefined`.
 - File reads are limited to paths already registered in the library; external links are restricted to `http(s)`, and navigation and new windows are denied by default.
-- Plugin logic runs in a separate `utilityProcess`; plugin UI runs in a sandboxed iframe without `allow-same-origin`.
+- Translation logic runs in a separate `utilityProcess` without access to main-process keys, settings, or the filesystem.
 
 Full boundaries and the hardening checklist are in [docs/security.md](docs/security.md).
 
@@ -121,7 +120,6 @@ Full boundaries and the hardening checklist are in [docs/security.md](docs/secur
 - [Architecture and product direction](docs/architecture.md)
 - [Security design](docs/security.md)
 - [PDF viewer](docs/pdf-viewer.md)
-- [Plugin views](docs/plugin-views.md)
 - [Testing conventions](docs/testing.md)
 - [Repository development conventions](CLAUDE.md)
 

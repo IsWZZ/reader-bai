@@ -71,7 +71,7 @@ const installSettings = (settings: AppSettings): void => {
 }
 
 // DialogContent 会 Teleport 到 body，因此用 DOMWrapper 查询真实 DOM
-type SettingsSection = 'basic' | 'ai' | 'library' | 'plugins' | 'uninstall'
+type SettingsSection = 'basic' | 'ai' | 'library' | 'uninstall'
 
 const mountDialog = async (initialSection?: SettingsSection): Promise<VueWrapper> => {
   // 从关闭切换到打开，watcher 才会重置表单状态

@@ -1,4 +1,4 @@
-// 主进程侧的 PDF 文本提取，供平台工具读取论文正文和导入后的元数据解析。
+// 主进程侧的 PDF 文本提取，供导入后的元数据解析使用。
 // pdfjs 只在需要时动态加载，避免拖慢启动；构建时保持 external，运行时从 node_modules 读取。
 
 import { readFile, stat } from 'fs/promises'
@@ -9,11 +9,6 @@ const DEFAULT_INTRO_PAGES = 3
 const MAX_INTRO_PAGES = 10
 const DEFAULT_INTRO_CHARS = 12_000
 const MAX_INTRO_CHARS = 40_000
-
-export interface PdfPageText {
-  text: string
-  pageCount: number
-}
 
 export interface PdfIntroText {
   text: string
@@ -83,21 +78,6 @@ const withPdfDocument = async <T>(
     await loadingTask.destroy().catch(() => undefined)
   }
 }
-
-/** 读取指定页的文本；页码从 1 开始，超出范围时给出可读错误 */
-export const readPdfPageText = async (filePath: string, pageNumber: number): Promise<PdfPageText> =>
-  withPdfDocument(filePath, async (document) => {
-    if (pageNumber < 1 || pageNumber > document.numPages) {
-      throw new Error(`页码超出范围（共 ${document.numPages} 页）`)
-    }
-
-    const page = await document.getPage(pageNumber)
-    const content = await page.getTextContent()
-    return {
-      text: joinTextItems(content.items as PdfTextItem[]),
-      pageCount: document.numPages
-    }
-  })
 
 const clampInt = (
   value: number | undefined,

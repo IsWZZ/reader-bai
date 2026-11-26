@@ -13,8 +13,6 @@ export interface UserDataPaths {
   libraryFile: string
   annotationsFile: string
   settingsFile: string
-  pluginsStateFile: string
-  pluginsDirectory: string
   papersDirectory: string
 }
 
@@ -25,8 +23,6 @@ export const createUserDataPaths = (userDataRoot: string): UserDataPaths => {
     libraryFile: join(dataRoot, 'library.json'),
     annotationsFile: join(dataRoot, 'annotations.json'),
     settingsFile: join(dataRoot, 'settings.json'),
-    pluginsStateFile: join(dataRoot, 'plugins.json'),
-    pluginsDirectory: join(dataRoot, 'plugins'),
     papersDirectory: join(dataRoot, 'papers')
   }
 }

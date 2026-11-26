@@ -15,11 +15,10 @@ import PdfViewer from '@renderer/components/PdfViewer.vue'
 import PaperInfoPanel from '@renderer/components/PaperInfoPanel.vue'
 import PaperTabs from '@renderer/components/PaperTabs.vue'
 import RightSidebar from '@renderer/components/RightSidebar.vue'
-import PluginViewFrame from '@renderer/components/PluginViewFrame.vue'
 import SettingsDialog from '@renderer/components/SettingsDialog.vue'
 import Toolbar from '@renderer/components/Toolbar.vue'
 import { useSettingsStore } from '@renderer/store/settings'
-import type { AiProfile, AppSettings, Paper, PluginInfo, TranslationRequest } from '@renderer/types'
+import type { AiProfile, AppSettings, Paper, TranslationRequest } from '@renderer/types'
 
 const PROFILE: AiProfile = {
   id: 'a',
@@ -140,64 +139,6 @@ describe('Home search wiring', () => {
     const dialog = wrapper.findComponent(SettingsDialog)
     expect(dialog.props('open')).toBe(true)
     expect(dialog.props('initialSection')).toBe('ai')
-  })
-
-  it('opens and closes an enabled plugin view in the main slot', async () => {
-    const plugin: PluginInfo = {
-      id: 'reader-bai.arxiv',
-      name: 'arXiv',
-      version: '1.0.0',
-      permissions: ['documents:read'],
-      commands: [],
-      views: [
-        {
-          id: 'search.arxiv.panel',
-          title: '搜索结果',
-          location: 'main',
-          entry: 'ui/index.html'
-        }
-      ],
-      enabled: true,
-      compatible: true
-    }
-    window.api = {
-      getSettings: vi.fn(async () => structuredClone(SETTINGS)),
-      updateSettings: vi.fn(),
-      listPapers: vi.fn(async () => ({ spaces: [], papers: [] })),
-      activateTranslation: vi.fn(async () => undefined),
-      onTranslationChunk: vi.fn(() => vi.fn()),
-      listPlugins: vi.fn(async () => ({ plugins: [plugin], issues: [] }))
-    } as unknown as Api
-
-    const wrapper = mountHome()
-    await flushPromises()
-
-    // 没有论文也没有 main 插件视图时，论文库撑满主区域
-    expect(wrapper.find('main').exists()).toBe(false)
-    expect(wrapper.findComponent(LibraryPanel).props('expanded')).toBe(true)
-
-    const bar = wrapper.findComponent(ActivityBar)
-    expect(bar.props('pluginViews')).toEqual([
-      {
-        key: 'reader-bai.arxiv/search.arxiv.panel',
-        label: 'arXiv · 搜索结果',
-        location: 'main'
-      }
-    ])
-
-    bar.vm.$emit('togglePluginView', 'reader-bai.arxiv/search.arxiv.panel')
-    await wrapper.vm.$nextTick()
-
-    const frame = wrapper.findComponent(PluginViewFrame)
-    expect(frame.props('pluginId')).toBe('reader-bai.arxiv')
-    expect(frame.props('pluginName')).toBe('arXiv')
-    expect(frame.props('view')).toMatchObject({ id: 'search.arxiv.panel' })
-    expect(wrapper.findComponent(LibraryPanel).props('expanded')).toBe(false)
-
-    frame.vm.$emit('close')
-    await wrapper.vm.$nextTick()
-    expect(wrapper.findComponent(PluginViewFrame).exists()).toBe(false)
-    expect(wrapper.findComponent(LibraryPanel).props('expanded')).toBe(true)
   })
 
   it('shows paper info automatically after opening a paper, even without AI', async () => {

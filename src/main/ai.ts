@@ -53,7 +53,7 @@ export const chatCompletionsUrl = (baseUrl: string): string => {
   return /\/chat\/completions$/i.test(trimmed) ? trimmed : `${trimmed}/chat/completions`
 }
 
-/** 校验来自渲染进程/插件的消息，并把它们转成普通对象（结构化克隆前的防线） */
+/** 校验来自渲染进程/内置模块的消息，并把它们转成普通对象（结构化克隆前的防线） */
 export const normalizeChatMessages = (input: unknown): ChatMessage[] => {
   if (!Array.isArray(input)) throw new Error('消息格式不正确')
   if (input.length === 0) throw new Error('消息不能为空')

@@ -118,57 +118,6 @@ export interface TranslationChunk {
   delta: string
 }
 
-export type PluginPermission = 'documents:read' | 'annotations:write' | 'network' | 'storage'
-
-export interface PluginCommand {
-  id: string
-  title: string
-  description?: string
-}
-
-export type PluginViewLocation = 'main' | 'sidebar'
-
-export interface PluginViewInfo {
-  id: string
-  title: string
-  location: PluginViewLocation
-  /** 相对插件目录的 HTML 入口 */
-  entry: string
-}
-
-export interface PluginInfo {
-  id: string
-  name: string
-  version: string
-  description?: string
-  /** manifest 中声明的权限，不代表已经授予 */
-  permissions: PluginPermission[]
-  commands: PluginCommand[]
-  views: PluginViewInfo[]
-  /** 用户已启用且与当前宿主版本兼容 */
-  enabled: boolean
-  compatible: boolean
-}
-
-export interface PluginIssue {
-  directoryName: string
-  message: string
-}
-
-export interface PluginListResult {
-  plugins: PluginInfo[]
-  issues: PluginIssue[]
-}
-
-export type PluginRuntimeStatus = 'inactive' | 'activating' | 'active' | 'error'
-
-export interface PluginRuntimeState {
-  pluginId: string
-  status: PluginRuntimeStatus
-  /** 启动失败时的错误摘要 */
-  message?: string
-}
-
 export interface LibrarySettings {
   /** 当前生效的论文库目录 */
   directory: string

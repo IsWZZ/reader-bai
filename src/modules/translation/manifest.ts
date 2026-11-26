@@ -1,6 +1,6 @@
 /**
  * B 层内置模块的简化 manifest。
- * 它模仿 C 层插件的 contributes 结构，但不进入 manifest 校验、权限或 sandbox；
+ * 它用 contributes 结构声明视图，但不进入第三方扩展的 manifest 校验、权限或 sandbox；
  * 模块随应用分发，始终可用，暂不提供启停。
  */
 export const translationModuleManifest = {

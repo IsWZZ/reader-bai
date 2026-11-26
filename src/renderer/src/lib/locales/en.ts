@@ -18,7 +18,6 @@ export const en = {
   'settings.section.basic': 'General',
   'settings.section.libraryStorage': 'Storage',
   'settings.section.ai': 'AI Services',
-  'settings.section.plugins': 'Plugins',
   'settings.section.uninstall': 'Uninstall',
   'settings.basic.appearance.title': 'Appearance',
   'settings.basic.theme.light': 'Light',
@@ -57,7 +56,7 @@ export const en = {
   'settings.uninstall.error.failed': 'Could not uninstall the app. Please try again',
   'settings.uninstall.confirm.title': 'Uninstall and delete data',
   'settings.uninstall.confirm.description':
-    'This permanently deletes local paper copies, all annotations, settings, API keys and plugins. Original PDFs are kept. The app will quit when finished, and this cannot be undone.',
+    'This permanently deletes local paper copies, all annotations, settings and API keys. Original PDFs are kept. The app will quit when finished, and this cannot be undone.',
   'settings.uninstall.confirm.action': 'Uninstall and delete',
   'settings.ai.title': 'AI Services',
   'settings.ai.description':
@@ -196,29 +195,6 @@ export const en = {
   'translation.error.translate': 'Translation failed. Please try again.',
   'translation.error.tooLong': 'The selected text is too long (maximum {max} characters)',
   'translation.error.activate': 'Could not start the translation process. Please try again.',
-
-  'plugins.title': 'Plugins',
-  'plugins.description':
-    'Plugins are discovered from the plugins folder in the application data directory. Third-party plugins are off by default; when enabled they can only use permissions declared in their manifest, and write operations still require confirmation.',
-  'plugins.empty':
-    'No plugins found. Add a plugin folder under plugins in the application data directory, then reopen Settings.',
-  'plugins.enableAria': 'Enable {name}',
-  'plugins.enable': 'Enable',
-  'plugins.incompatible': 'Incompatible with this app version and cannot be enabled.',
-  'plugins.permissions': 'Permissions',
-  'plugins.noPermissions': 'No permissions declared',
-  'plugins.commands': 'Commands: {commands}',
-  'plugins.views': 'Views: {views}',
-  'plugins.view.close': 'Close plugin panel',
-  'plugins.issues': 'Plugins that could not be loaded',
-  'plugins.issueLine': '{directory}: {message}',
-  'plugins.runtime.inactive': 'Not running',
-  'plugins.runtime.activating': 'Starting…',
-  'plugins.runtime.active': 'Running',
-  'plugins.runtime.error': 'Failed to start',
-  'plugins.error.unsupported': 'Plugins are not available in this environment',
-  'plugins.error.load': 'Could not load plugins',
-  'plugins.error.update': 'Could not update the plugin state',
 
   'toolbar.search': 'Search papers…',
   'toolbar.searchLabel': 'Search papers',

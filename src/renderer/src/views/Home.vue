@@ -7,27 +7,12 @@
         :is-translation-open="isTranslationOpen"
         :translation-view="translationView"
         :settings-open="settingsOpen"
-        :plugin-views="activityPluginViews"
-        :active-plugin-view-key="activePluginViewKey"
         @toggle-library="toggleLibrary"
         @toggle-translation="toggleTranslation"
         @open-settings="openSettingsAt('basic')"
-        @toggle-plugin-view="togglePluginView"
       />
-      <div
-        v-if="isLibraryOpen && activeSidebarView"
-        class="h-full shrink-0"
-        :style="{ width: libraryWidth + 'px' }"
-      >
-        <PluginViewFrame
-          :plugin-id="activeSidebarView.pluginId"
-          :plugin-name="activeSidebarView.pluginName"
-          :view="activeSidebarView"
-          @close="closePluginView(activeSidebarView.key)"
-        />
-      </div>
       <LibraryPanel
-        v-else-if="isLibraryOpen"
+        v-if="isLibraryOpen"
         ref="libraryPanelRef"
         v-model:width="libraryWidth"
         :expanded="!hasReadingArea"
@@ -44,18 +29,9 @@
         class="w-0.5 cursor-col-resize hover:bg-primary/50 transition-colors rounded-full"
         @mousedown="startResize"
       />
-      <!-- 没有打开的论文或 main 插件视图时，论文库撑满主区域 -->
+      <!-- 没有打开的论文时，论文库撑满主区域 -->
       <main v-if="hasReadingArea" class="min-w-0 flex-1 overflow-hidden rounded-lg border bg-card">
-        <div v-if="activeMainView" class="h-full p-4">
-          <PluginViewFrame
-            :plugin-id="activeMainView.pluginId"
-            :plugin-name="activeMainView.pluginName"
-            :view="activeMainView"
-            @close="closePluginView(activeMainView.key)"
-          />
-        </div>
         <PaperTabs
-          v-else-if="readingStore.papers.length > 0"
           :papers="readingStore.papers"
           :active-id="readingStore.activeId"
           @select="readingStore.activatePaper"
@@ -75,7 +51,7 @@
         </PaperTabs>
       </main>
 
-      <!-- 右侧栏是开放的窗口：翻译、论文信息（以及后续插件视图）共用这个容器 -->
+      <!-- 右侧栏是开放的窗口：翻译和论文信息共用这个容器 -->
       <template v-if="rightView">
         <!-- 拖拽分隔符 -->
         <div
@@ -122,17 +98,15 @@ import PdfViewer from '@renderer/components/PdfViewer.vue'
 import PaperInfoPanel from '@renderer/components/PaperInfoPanel.vue'
 import PaperTabs from '@renderer/components/PaperTabs.vue'
 import RightSidebar from '@renderer/components/RightSidebar.vue'
-import PluginViewFrame from '@renderer/components/PluginViewFrame.vue'
 import SettingsDialog from '@renderer/components/SettingsDialog.vue'
 import { TabsContent } from '@renderer/components/ui/tabs'
 import { translationView, useTranslationStore } from '@modules/translation/renderer'
-import { usePluginsStore } from '@renderer/store/plugins'
 import { useReadingStore } from '@renderer/store/reading'
 import { useSettingsStore } from '@renderer/store/settings'
 import { t } from '@renderer/lib/i18n'
 import { Button } from '@renderer/components/ui/button'
 import { FileText, Pencil } from 'lucide-vue-next'
-import type { Paper, PluginViewInfo, PluginViewLocation } from '@renderer/types'
+import type { Paper } from '@renderer/types'
 
 const isLibraryOpen = ref(true)
 const libraryWidth = ref(256)
@@ -145,13 +119,12 @@ const searchQuery = ref('')
 
 const translationStore = useTranslationStore()
 const settingsStore = useSettingsStore()
-const pluginsStore = usePluginsStore()
-// 右侧栏同一时间只展示一个视图；后续插件视图也可以接入这个窗口
+// 右侧栏同一时间只展示一个视图
 type RightView = typeof translationView.id | 'paper-info'
 const rightView = ref<RightView | null>(null)
 const isTranslationOpen = computed(() => rightView.value === translationView.id)
 const libraryPanelRef = ref<InstanceType<typeof LibraryPanel> | null>(null)
-type SettingsSection = 'basic' | 'ai' | 'library' | 'plugins' | 'uninstall'
+type SettingsSection = 'basic' | 'ai' | 'library' | 'uninstall'
 const settingsOpen = ref(false)
 const settingsSection = ref<SettingsSection>('basic')
 const translationWidth = ref(340)
@@ -159,53 +132,8 @@ const minTranslationWidth = 280
 const maxTranslationWidth = 900
 const MIN_READING_WIDTH = 320
 
-interface ActivePluginView extends PluginViewInfo {
-  key: string
-  pluginId: string
-  pluginName: string
-}
-
-interface ActivityPluginView {
-  key: string
-  label: string
-  location: PluginViewLocation
-}
-
-const pluginViews = computed<ActivePluginView[]>(() =>
-  pluginsStore.plugins
-    .filter((plugin) => plugin.enabled && plugin.compatible)
-    .flatMap((plugin) =>
-      plugin.views.map((view) => ({
-        ...view,
-        key: `${plugin.id}/${view.id}`,
-        pluginId: plugin.id,
-        pluginName: plugin.name
-      }))
-    )
-)
-
-const activityPluginViews = computed<ActivityPluginView[]>(() =>
-  pluginViews.value.map((view) => ({
-    key: view.key,
-    label: `${view.pluginName} · ${view.title}`,
-    location: view.location
-  }))
-)
-
-const activePluginViewKey = ref<string | null>(null)
-const activePluginView = computed(
-  () => pluginViews.value.find((view) => view.key === activePluginViewKey.value) ?? null
-)
-const activeSidebarView = computed(() =>
-  activePluginView.value?.location === 'sidebar' ? activePluginView.value : null
-)
-const activeMainView = computed(() =>
-  activePluginView.value?.location === 'main' ? activePluginView.value : null
-)
-// 阅读区（论文标签或 main 插件视图）打开时才有独立的主区域
-const hasReadingArea = computed(
-  () => activeMainView.value !== null || readingStore.papers.length > 0
-)
+// 打开论文标签时才有独立的主区域
+const hasReadingArea = computed(() => readingStore.papers.length > 0)
 
 // 右侧窗口的标题、无障碍名称和图标跟随当前视图；翻译视图由模块描述提供
 const rightViewLabel = computed(() =>
@@ -230,24 +158,8 @@ const rightSidebarMaxWidth = computed(() => {
   return `max(${minTranslationWidth}px, calc(100% - ${reserved}px - ${MIN_READING_WIDTH}px))`
 })
 
-const closePluginView = (key: string): void => {
-  if (activePluginViewKey.value === key) activePluginViewKey.value = null
-}
-
-const togglePluginView = (key: string): void => {
-  const view = pluginViews.value.find((item) => item.key === key)
-  if (!view) return
-  if (activePluginViewKey.value === key) {
-    activePluginViewKey.value = null
-    return
-  }
-  activePluginViewKey.value = key
-  if (view.location === 'sidebar') isLibraryOpen.value = true
-}
-
 onMounted(() => {
   translationStore.initialize()
-  void pluginsStore.load()
 })
 
 // 面板关闭时只记录选区；打开后再翻译最近一次选区
@@ -265,12 +177,6 @@ watch(
 )
 
 const toggleLibrary = (): void => {
-  // 侧栏插件视图占用同一个位置；点击论文库时先退回书库
-  if (activePluginView.value?.location === 'sidebar') {
-    activePluginViewKey.value = null
-    isLibraryOpen.value = true
-    return
-  }
   isLibraryOpen.value = !isLibraryOpen.value
 }
 

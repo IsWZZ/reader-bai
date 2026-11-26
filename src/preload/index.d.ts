@@ -142,57 +142,6 @@ declare global {
     delta: string
   }
 
-  type PluginPermission = 'documents:read' | 'annotations:write' | 'network' | 'storage'
-
-  interface PluginCommand {
-    id: string
-    title: string
-    description?: string
-  }
-
-  type PluginViewLocation = 'main' | 'sidebar'
-
-  interface PluginViewInfo {
-    id: string
-    title: string
-    location: PluginViewLocation
-    /** 相对插件目录的 HTML 入口 */
-    entry: string
-  }
-
-  interface PluginInfo {
-    id: string
-    name: string
-    version: string
-    description?: string
-    /** manifest 中声明的权限，不代表已经授予 */
-    permissions: PluginPermission[]
-    commands: PluginCommand[]
-    views: PluginViewInfo[]
-    /** 用户已启用且与当前宿主版本兼容 */
-    enabled: boolean
-    compatible: boolean
-  }
-
-  interface PluginIssue {
-    directoryName: string
-    message: string
-  }
-
-  interface PluginListResult {
-    plugins: PluginInfo[]
-    issues: PluginIssue[]
-  }
-
-  type PluginRuntimeStatus = 'inactive' | 'activating' | 'active' | 'error'
-
-  interface PluginRuntimeState {
-    pluginId: string
-    status: PluginRuntimeStatus
-    /** 启动失败时的错误摘要 */
-    message?: string
-  }
-
   interface LibrarySettings {
     /** 当前生效的论文库目录 */
     directory: string
@@ -253,7 +202,7 @@ declare global {
     updateSettings: (patch: SettingsPatch) => Promise<AppSettings>
     /** 清理 Electron 的 HTTP、代码和 DNS 缓存；不影响书库、标注或设置 */
     clearCache: () => Promise<void>
-    /** 卸载应用：删除本地论文、标注、设置、API Key 和插件并退出；调用方负责先确认 */
+    /** 卸载应用：删除本地论文、标注、设置和 API Key 并退出；调用方负责先确认 */
     uninstallApp: () => Promise<void>
     /** 启动翻译进程；活动栏点击时调用，启动后常驻到应用退出 */
     activateTranslation: () => Promise<void>
@@ -263,21 +212,6 @@ declare global {
     abortTranslation: (requestId: string) => void
     /** 订阅翻译增量，返回取消订阅函数 */
     onTranslationChunk: (callback: (payload: TranslationChunk) => void) => () => void
-    /** 列出已发现插件和 manifest 问题 */
-    listPlugins: () => Promise<PluginListResult>
-    /** 启用或关闭插件；不兼容的插件会被主进程拒绝 */
-    setPluginEnabled: (id: string, enabled: boolean) => Promise<PluginInfo>
-    /** 已启用插件的扩展宿主状态 */
-    getPluginRuntime: () => Promise<PluginRuntimeState[]>
-    /** 插件 iframe 的受限能力请求；只支持 tools.list / tools.execute */
-    pluginViewRequest: (
-      pluginId: string,
-      viewId: string,
-      method: string,
-      params?: unknown
-    ) => Promise<unknown>
-    /** 订阅宿主状态变化，返回取消订阅函数 */
-    onPluginRuntime: (callback: (states: PluginRuntimeState[]) => void) => () => void
   }
 
   interface Window {

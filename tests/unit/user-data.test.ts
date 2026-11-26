@@ -10,8 +10,6 @@ describe('createUserDataPaths', () => {
       libraryFile: '/tmp/reader-bai/Userdata/library.json',
       annotationsFile: '/tmp/reader-bai/Userdata/annotations.json',
       settingsFile: '/tmp/reader-bai/Userdata/settings.json',
-      pluginsStateFile: '/tmp/reader-bai/Userdata/plugins.json',
-      pluginsDirectory: '/tmp/reader-bai/Userdata/plugins',
       papersDirectory: '/tmp/reader-bai/Userdata/papers'
     })
   })

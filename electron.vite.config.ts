@@ -18,9 +18,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           index: resolve('src/main/index.ts'),
-          // 翻译宿主和扩展宿主都是独立 utilityProcess，必须各自产出入口
-          'translation-host': resolve('src/modules/translation/main/host-process.ts'),
-          'plugin-host': resolve('src/main/plugins/host-process.ts')
+          // 翻译宿主是独立 utilityProcess，必须单独产出入口
+          'translation-host': resolve('src/modules/translation/main/host-process.ts')
         }
       }
     }

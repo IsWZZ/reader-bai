@@ -3,7 +3,7 @@ import { mkdtemp, open, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { readPdfIntroText, readPdfPageText } from '../../src/main/pdf-text'
+import { readPdfIntroText } from '../../src/main/pdf-text'
 
 // 最小可解析 PDF；对象偏移量按真实字节计算，pdf.js 才能定位交叉引用表。
 const buildPdf = (pages: string[]): Buffer => {
@@ -55,34 +55,12 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
 })
 
-describe('readPdfPageText', () => {
-  it('extracts text and reports the page count', async () => {
-    const path = join(dir, 'sample.pdf')
-    await writeFile(path, buildPdf(['Hello reader-bai', 'Second page']))
-
-    await expect(readPdfPageText(path, 1)).resolves.toEqual({
-      text: 'Hello reader-bai',
-      pageCount: 2
-    })
-    await expect(readPdfPageText(path, 2)).resolves.toEqual({
-      text: 'Second page',
-      pageCount: 2
-    })
-  })
-
-  it('rejects pages outside the document', async () => {
-    const path = join(dir, 'sample.pdf')
-    await writeFile(path, buildPdf(['Only page']))
-
-    await expect(readPdfPageText(path, 0)).rejects.toThrow('页码超出范围（共 1 页）')
-    await expect(readPdfPageText(path, 2)).rejects.toThrow('页码超出范围（共 1 页）')
-  })
-
+describe('readPdfIntroText', () => {
   it('rejects missing and corrupt files', async () => {
-    await expect(readPdfPageText(join(dir, 'missing.pdf'), 1)).rejects.toThrow()
+    await expect(readPdfIntroText(join(dir, 'missing.pdf'))).rejects.toThrow()
     const corrupt = join(dir, 'corrupt.pdf')
     await writeFile(corrupt, 'not a pdf')
-    await expect(readPdfPageText(corrupt, 1)).rejects.toThrow()
+    await expect(readPdfIntroText(corrupt)).rejects.toThrow()
   })
 
   it('extracts the first pages for metadata analysis', async () => {
@@ -127,6 +105,6 @@ describe('readPdfPageText', () => {
       await handle.close()
     }
 
-    await expect(readPdfPageText(path, 1)).rejects.toThrow('PDF 文件过大，无法读取')
+    await expect(readPdfIntroText(path)).rejects.toThrow('PDF 文件过大，无法读取')
   })
 })

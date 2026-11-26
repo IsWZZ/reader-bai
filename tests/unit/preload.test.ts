@@ -47,23 +47,18 @@ describe('preload bridge', () => {
         'clearCache',
         'createSpace',
         'deleteSpace',
-        'getPluginRuntime',
         'getSettings',
         'importPaper',
         'listAnnotations',
         'listPapers',
-        'listPlugins',
         'movePaper',
-        'onPluginRuntime',
         'onTranslationChunk',
-        'pluginViewRequest',
         'readPaper',
         'removeAnnotations',
         'removePaper',
         'renamePaper',
         'renameSpace',
         'setPaperFavorite',
-        'setPluginEnabled',
         'translate',
         'uninstallApp',
         'updatePaperMetadata',
@@ -141,7 +136,7 @@ describe('preload bridge', () => {
     expect(electron.invoke).toHaveBeenLastCalledWith('annotations:remove', '/papers/a.pdf', ['a1'])
   })
 
-  it('forwards settings, translation, tool and plugin calls', async () => {
+  it('forwards settings and translation calls', async () => {
     electron.invoke.mockResolvedValue('译文')
 
     const request = { requestId: 'r1', source: 'hi', profileId: 'profile-1' }
@@ -165,24 +160,6 @@ describe('preload bridge', () => {
 
     api.abortTranslation('r3')
     expect(electron.send).toHaveBeenCalledWith('translation:abort', 'r3')
-
-    await api.listPlugins()
-    expect(electron.invoke).toHaveBeenLastCalledWith('plugins:list')
-
-    await api.setPluginEnabled('publisher.plugin', true)
-    expect(electron.invoke).toHaveBeenLastCalledWith('plugins:setEnabled', 'publisher.plugin', true)
-
-    await api.getPluginRuntime()
-    expect(electron.invoke).toHaveBeenLastCalledWith('plugins:runtime')
-
-    await api.pluginViewRequest('publisher.plugin', 'panel.main', 'tools.list')
-    expect(electron.invoke).toHaveBeenLastCalledWith(
-      'plugins:view-request',
-      'publisher.plugin',
-      'panel.main',
-      'tools.list',
-      undefined
-    )
   })
 
   it('subscribes and removes only its own translation listener', () => {
@@ -199,22 +176,5 @@ describe('preload bridge', () => {
 
     offChunk()
     expect(electron.removeListener).toHaveBeenCalledWith('translation:chunk', chunkListener)
-  })
-
-  it('subscribes and removes the plugin runtime listener', () => {
-    const onRuntime = vi.fn()
-    const offRuntime = api.onPluginRuntime(onRuntime)
-
-    expect(electron.on).toHaveBeenCalledWith('plugins:runtime-changed', expect.any(Function))
-    const [, runtimeListener] = electron.on.mock.calls[0] as unknown as [
-      string,
-      (event: unknown, states: unknown) => void
-    ]
-    const states = [{ pluginId: 'publisher.plugin', status: 'active' as const }]
-    runtimeListener({}, states)
-    expect(onRuntime).toHaveBeenCalledWith(states)
-
-    offRuntime()
-    expect(electron.removeListener).toHaveBeenCalledWith('plugins:runtime-changed', runtimeListener)
   })
 })

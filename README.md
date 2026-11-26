@@ -29,9 +29,8 @@
 | 🖍 标注      | 高亮与下划线，随论文持久化保存                                 |
 | 🌐 选区翻译 | 单击选词、双击选句，自动送入右侧翻译面板；翻译运行在独立进程 |
 | 🤖 元数据解析 | 多模型配置、导入时的元数据解析（AI + Crossref 补全）         |
-| 🧩 插件系统 | manifest 校验、权限声明、独立进程宿主、sandbox iframe 插件视图 |
 
-> 当前处于 A 层（平台核心）与 C 层（第三方插件宿主）已有基础能力的阶段；B 层内置模块与 D 层云端服务尚未开发，详见下方[产品方向](#产品方向)。
+> 当前只实现 A 层（平台核心）和 B 层的翻译模块；C 层插件宿主与 D 层云端服务暂未开发，详见下方[产品方向](#产品方向)。
 
 ## 技术栈
 
@@ -77,12 +76,12 @@ npm run dev
 ```text
 reader-bai/
 ├─ src/
-│  ├─ main/            # Electron 主进程：IPC、持久化、AI 网关、插件宿主
-│  ├─ modules/         # B 层内置模块（translation：独立进程 + 类插件结构）
+│  ├─ main/            # Electron 主进程：IPC、持久化、AI 网关
+│  ├─ modules/         # B 层内置模块（translation：独立进程 + 类模块结构）
 │  ├─ preload/         # 最小 window.api 桥接与类型声明
 │  └─ renderer/        # Vue 3 渲染进程：书库、阅读器、翻译面板、设置
 ├─ tests/              # unit / component / e2e
-├─ docs/               # 架构、安全、PDF、插件视图、测试规范
+├─ docs/               # 架构、安全、PDF、测试规范
 ├─ build/ resources/   # 打包资源
 └─ out/                # 构建产物（不提交）
 ```
@@ -97,7 +96,7 @@ reader-bai/
 | ----------------- | -------------------------------------------- | -------- |
 | **A. 平台核心**   | 书库、阅读、标注、设置                       | 已有基础 |
 | **B. 内置模块**   | 翻译、知识库、云端查找入口、写作、推荐、社区 | 翻译已有 |
-| **C. 第三方插件** | 检索源、模型提供商、导出格式等可替换实现     | 宿主已有 |
+| **C. 第三方插件** | 检索源、模型提供商、导出格式等可替换实现     | 暂缓     |
 | **D. 云端服务**   | 账号、同步、推荐、社区与检索代理后端         | 计划中   |
 
 定层规则、扩展点与路线阶段见 [docs/architecture.md](docs/architecture.md)。
@@ -107,7 +106,7 @@ reader-bai/
 - API Key、令牌、文件路径与网络请求只存在于主进程，渲染进程拿不到明文密钥。
 - 渲染进程不接触 Node 与文件系统，`window.api` 视为可能为 `undefined`。
 - 文件读取仅限书库中已登记的路径；外链只放行 `http(s)`，导航与新窗口默认拒绝。
-- 插件逻辑运行在独立 `utilityProcess` 中，插件 UI 运行在未授予 `allow-same-origin` 的 sandbox iframe 内。
+- 翻译逻辑运行在独立的 `utilityProcess` 中，拿不到主进程 Key、设置或文件系统。
 
 完整边界与加固清单见 [docs/security.md](docs/security.md)。
 
@@ -116,7 +115,6 @@ reader-bai/
 - [架构与产品方向](docs/architecture.md)
 - [安全设计](docs/security.md)
 - [PDF 阅读器](docs/pdf-viewer.md)
-- [插件视图](docs/plugin-views.md)
 - [测试规范](docs/testing.md)
 - [仓库开发约定](CLAUDE.md)
 

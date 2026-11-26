@@ -11,8 +11,8 @@ export interface TranslationModule {
 
 /**
  * B 层内置翻译模块的激活入口。
- * 它模仿插件主入口的 activate/deactivate 形态，但直接运行在应用进程体系里，
- * 不走 C 层插件的 manifest 校验、权限或 sandbox。
+ * 它提供 activate/deactivate 形态的模块入口，但直接运行在应用进程体系里，
+ * 不进入第三方扩展的 manifest 校验、权限或 sandbox。
  */
 export const createTranslationModule = (options: TranslationModuleOptions): TranslationModule => {
   const runtime = createTranslationRuntime(options)

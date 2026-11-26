@@ -41,25 +41,6 @@
         <TooltipContent side="right">{{ t(translationView.titleKey) }}</TooltipContent>
       </Tooltip>
 
-      <Tooltip v-for="view in pluginViews" :key="view.key">
-        <TooltipTrigger as-child>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            :aria-label="view.label"
-            :aria-pressed="view.key === activePluginViewKey"
-            :class="[
-              'rounded-lg transition-colors',
-              view.key === activePluginViewKey ? 'bg-accent text-accent-foreground' : ''
-            ]"
-            @click="emit('togglePluginView', view.key)"
-          >
-            <Puzzle class="size-5" />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="right">{{ view.label }}</TooltipContent>
-      </Tooltip>
-
       <div class="flex-1" />
 
       <Tooltip>
@@ -94,14 +75,7 @@ import {
   TooltipProvider
 } from '@renderer/components/ui/tooltip'
 import { t, type MessageKey } from '@renderer/lib/i18n'
-import { LibraryBig, Puzzle, Settings } from 'lucide-vue-next'
-import type { PluginViewLocation } from '@renderer/types'
-
-interface ActivityPluginView {
-  key: string
-  label: string
-  location: PluginViewLocation
-}
+import { LibraryBig, Settings } from 'lucide-vue-next'
 
 /** 外壳只需要模块视图的展示信息，不需要模块内部实现 */
 interface ShellView {
@@ -116,17 +90,14 @@ withDefaults(
     isTranslationOpen: boolean
     translationView: ShellView
     settingsOpen?: boolean
-    pluginViews?: ActivityPluginView[]
-    activePluginViewKey?: string | null
   }>(),
-  { settingsOpen: false, pluginViews: () => [], activePluginViewKey: null }
+  { settingsOpen: false }
 )
 
 const emit = defineEmits<{
   toggleLibrary: []
   toggleTranslation: []
   openSettings: []
-  togglePluginView: [key: string]
 }>()
 
 const toggleLibrary = (): void => {

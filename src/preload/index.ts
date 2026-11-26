@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import { contextBridge, ipcRenderer } from 'electron'
 import { createTranslationApi } from '../modules/translation/preload/api'
 
 interface PaperAnnotation {
@@ -72,53 +72,6 @@ interface AppSettings {
   keyStorage: KeyStorage
 }
 
-type PluginPermission = 'documents:read' | 'annotations:write' | 'network' | 'storage'
-
-interface PluginCommand {
-  id: string
-  title: string
-  description?: string
-}
-
-type PluginViewLocation = 'main' | 'sidebar'
-
-interface PluginViewInfo {
-  id: string
-  title: string
-  location: PluginViewLocation
-  entry: string
-}
-
-interface PluginInfo {
-  id: string
-  name: string
-  version: string
-  description?: string
-  permissions: PluginPermission[]
-  commands: PluginCommand[]
-  views: PluginViewInfo[]
-  enabled: boolean
-  compatible: boolean
-}
-
-interface PluginIssue {
-  directoryName: string
-  message: string
-}
-
-interface PluginListResult {
-  plugins: PluginInfo[]
-  issues: PluginIssue[]
-}
-
-type PluginRuntimeStatus = 'inactive' | 'activating' | 'active' | 'error'
-
-interface PluginRuntimeState {
-  pluginId: string
-  status: PluginRuntimeStatus
-  message?: string
-}
-
 interface SettingsPatch {
   theme?: AppTheme
   language?: AppLanguage
@@ -162,22 +115,7 @@ const api = {
     ipcRenderer.invoke('settings:update', patch),
   clearCache: (): Promise<void> => ipcRenderer.invoke('cache:clear'),
   uninstallApp: (): Promise<void> => ipcRenderer.invoke('app:uninstall'),
-  ...createTranslationApi(ipcRenderer),
-  listPlugins: (): Promise<PluginListResult> => ipcRenderer.invoke('plugins:list'),
-  setPluginEnabled: (id: string, enabled: boolean): Promise<PluginInfo> =>
-    ipcRenderer.invoke('plugins:setEnabled', id, enabled),
-  getPluginRuntime: (): Promise<PluginRuntimeState[]> => ipcRenderer.invoke('plugins:runtime'),
-  pluginViewRequest: (pluginId: string, viewId: string, method: string, params?: unknown) =>
-    ipcRenderer.invoke('plugins:view-request', pluginId, viewId, method, params),
-  onPluginRuntime: (callback: (states: PluginRuntimeState[]) => void): (() => void) => {
-    const listener = (_event: IpcRendererEvent, states: PluginRuntimeState[]): void => {
-      callback(states)
-    }
-    ipcRenderer.on('plugins:runtime-changed', listener)
-    return () => {
-      ipcRenderer.removeListener('plugins:runtime-changed', listener)
-    }
-  }
+  ...createTranslationApi(ipcRenderer)
 }
 
 // 只暴露最小接口；不向渲染进程开放 Electron、Node 或文件系统能力

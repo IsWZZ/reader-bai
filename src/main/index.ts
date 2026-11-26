@@ -2,19 +2,13 @@ import { app, BrowserWindow, dialog } from 'electron'
 import { mkdir } from 'fs/promises'
 import { join } from 'path'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
-import packageJson from '../../package.json'
 import { createTranslationModule } from '../modules/translation/main'
 import { createAiRequester } from './ai-request'
 import { createAnnotationStore } from './annotations'
 import { createLibraryStore } from './library'
 import { lookupCrossref } from './crossref'
 import { createPaperAnalyzer } from './paper-analysis'
-import { readPdfIntroText, readPdfPageText } from './pdf-text'
-import { createPluginHost } from './plugins/host'
-import { createPluginRuntime } from './plugins/runtime'
-import { createPluginViewBridge } from './plugins/view-bridge'
-import { registerPluginViewProtocol, registerPluginViewScheme } from './plugins/view-protocol'
-import { createPlatformToolRegistry } from './platform-tools'
+import { readPdfIntroText } from './pdf-text'
 import { createSettingsStore } from './settings-store'
 import { createUserDataPaths } from './user-data'
 import { createWindow } from './window'
@@ -22,12 +16,7 @@ import { registerAnnotationsIpc } from './ipc/annotations'
 import { registerAppIpc } from './ipc/app'
 import { registerCacheIpc } from './ipc/cache'
 import { registerLibraryIpc } from './ipc/library'
-import { registerPluginsIpc } from './ipc/plugins'
 import { registerSettingsIpc } from './ipc/settings'
-import { confirmToolInvocation } from './ipc/tools'
-
-// 自定义协议必须在 app ready 之前声明
-registerPluginViewScheme()
 
 // 平台外壳：只负责应用生命周期、持久化实例与各领域 IPC 的装配。
 // 业务逻辑放在 src/main/<domain>.ts，IPC 注册放在 src/main/ipc/。
@@ -63,18 +52,6 @@ app.whenReady().then(async () => {
   const annotations = createAnnotationStore(paths.annotationsFile)
   // 阅读本地的设置文件 settings.json
   const settings = createSettingsStore(paths.settingsFile, paths.papersDirectory)
-  const plugins = createPluginHost({
-    root: paths.pluginsDirectory,
-    stateFile: paths.pluginsStateFile,
-    appVersion: packageJson.version
-  })
-
-  const tools = createPlatformToolRegistry({
-    library,
-    annotations,
-    readPageText: (paper, page) => readPdfPageText(paper.path, page),
-    confirm: confirmToolInvocation
-  })
   // 单次 AI 请求：翻译宿主和论文解析共用，Key 只在这里解密
   const requester = createAiRequester(settings)
   // 导入后的元数据解析：读取前几页交给 AI，再用 Crossref 校验补全
@@ -90,34 +67,17 @@ app.whenReady().then(async () => {
     requester,
     onLog: (message) => console.warn(`[translation] ${message}`)
   })
-  const viewBridge = createPluginViewBridge({ host: plugins, tools })
-  registerPluginViewProtocol(plugins)
-  const runtime = createPluginRuntime({
-    hostScript: join(__dirname, 'plugin-host.js'),
-    tools,
-    getPlugins: () => plugins.runtimePlugins(),
-    onChange: (states) => {
-      for (const window of BrowserWindow.getAllWindows()) {
-        if (!window.isDestroyed()) window.webContents.send('plugins:runtime-changed', states)
-      }
-    },
-    onLog: (entry) => console.info(`[plugin:${entry.pluginId}] [${entry.level}] ${entry.message}`)
-  })
-
   registerLibraryIpc(library, annotations, settings, paperAnalyzer)
   registerAnnotationsIpc(annotations, library)
-  registerAppIpc({ paths, library, settings, runtime })
+  registerAppIpc({ paths, library, settings })
   registerCacheIpc()
   registerSettingsIpc(settings)
-  registerPluginsIpc(plugins, runtime, viewBridge)
   translationModule.registerIpc()
 
   createWindow()
-  void runtime.refresh()
 
   app.on('before-quit', () => {
     void translationModule.deactivate()
-    void runtime.stop()
   })
 
   app.on('activate', function () {
