@@ -1,29 +1,5 @@
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <div
-      v-if="settingsStore.enabledAiProfiles.length > 0"
-      class="flex items-center gap-2 border-b px-3 py-2"
-    >
-      <Select
-        :model-value="settingsStore.activeAiProfile?.id ?? ''"
-        :disabled="store.translation?.loading || settingsStore.saving"
-        @update:model-value="handleProfileChange"
-      >
-        <SelectTrigger :aria-label="t('translation.selectModel')" size="sm" class="w-full">
-          <SelectValue :placeholder="t('translation.selectModel')" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem
-            v-for="profile in settingsStore.enabledAiProfiles"
-            :key="profile.id"
-            :value="profile.id"
-          >
-            {{ profile.model || profile.baseUrl || t('common.untitledProfile') }}
-          </SelectItem>
-        </SelectContent>
-      </Select>
-    </div>
-
     <p
       v-if="settingsStore.aiProfiles.length === 0"
       class="text-muted-foreground border-b px-3 py-2 text-xs leading-relaxed"
@@ -82,13 +58,6 @@
 
 <script setup lang="ts">
 import { watch } from 'vue'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@renderer/components/ui/select'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { useSettingsStore } from '@renderer/store/settings'
 import { t } from '../lib/i18n'
@@ -96,11 +65,6 @@ import { useTranslationStore } from '../store/translation'
 
 const store = useTranslationStore()
 const settingsStore = useSettingsStore()
-
-const handleProfileChange = (value: unknown): void => {
-  if (typeof value !== 'string' || !value || value === settingsStore.activeAiProfile?.id) return
-  void settingsStore.setActiveAiProfile(value)
-}
 
 // 切换配置（包括从设置里删除当前配置）时清掉旧模型的译文
 watch(

@@ -6,6 +6,7 @@ export const zh = {
   'translation.title': '翻译',
   'translation.close': '关闭翻译面板',
   'translation.selectModel': '选择模型',
+  'translation.moreActions': '更多操作',
   'translation.setupHint': '请先在设置 → AI 服务中添加并补全配置。',
   'translation.noEnabledHint': '所有 AI 配置都已禁用，请到设置 → AI 服务中启用一个。',
   'translation.incompleteHint': '所选 AI 服务的 Base URL、API Key 或模型不完整，请到设置中补全。',

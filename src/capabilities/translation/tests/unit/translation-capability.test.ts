@@ -61,6 +61,7 @@ describe('translation capability', () => {
     expect(translationCapability.views[0]).toMatchObject({
       id: 'translation',
       slot: 'sidebar.right',
+      actions: expect.anything(),
       component: expect.anything()
     })
     expect(translationCapability.activities).toHaveLength(1)

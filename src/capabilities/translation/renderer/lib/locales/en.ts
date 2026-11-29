@@ -7,6 +7,7 @@ export const en = {
   'translation.title': 'Translation',
   'translation.close': 'Close translation panel',
   'translation.selectModel': 'Select model',
+  'translation.moreActions': 'More actions',
   'translation.setupHint': 'Add and complete a configuration in Settings → AI Services first.',
   'translation.noEnabledHint':
     'All AI profiles are disabled. Enable one in Settings → AI Services.',

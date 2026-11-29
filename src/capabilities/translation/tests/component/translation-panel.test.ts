@@ -48,10 +48,10 @@ beforeEach(() => {
 })
 
 describe('TranslationPanel', () => {
-  it('shows the model selector and the selection hint', async () => {
+  it('renders the selection hint without an inline model selector', async () => {
     const wrapper = await mountPanel()
 
-    expect(wrapper.find('[role="combobox"]').exists()).toBe(true)
+    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('译文')
     expect(wrapper.text()).toContain('在阅读区选中文本即可自动查看译文。')
   })
@@ -92,7 +92,6 @@ describe('TranslationPanel', () => {
   it('shows configuration hints when no profile is available', async () => {
     const wrapper = await mountPanel({ ...SETTINGS, ai: { profiles: [], activeId: '' } })
 
-    expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('请先在设置 → AI 服务中添加并补全配置。')
   })
 

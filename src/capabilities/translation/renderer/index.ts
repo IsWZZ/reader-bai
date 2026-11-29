@@ -10,6 +10,7 @@ import { onShellEvent } from '@renderer/shell/events'
 import { useSettingsStore } from '@renderer/store/settings'
 import { translationModuleManifest } from '../manifest'
 import TranslationPanel from './components/TranslationPanel.vue'
+import TranslationPanelActions from './components/TranslationPanelActions.vue'
 import { t } from './lib/i18n'
 import { useTranslationStore } from './store/translation'
 
@@ -22,6 +23,7 @@ const view: ShellView = {
   title: () => t(contribution.titleKey),
   closeLabel: () => t(contribution.closeLabelKey),
   icon: Languages,
+  actions: TranslationPanelActions,
   component: TranslationPanel,
   order: 30
 }

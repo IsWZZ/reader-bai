@@ -178,7 +178,7 @@ const openTranslation = async (page: Page): Promise<Locator> => {
   return panel
 }
 
-const modelSelect = (panel: Locator): Locator => panel.getByRole('combobox', { name: '选择模型' })
+const moreActions = (panel: Locator): Locator => panel.getByRole('button', { name: '更多操作' })
 
 test('opens AI settings when translation is used without a configured profile', async () => {
   const reader = await launchReader(userDataDir)
@@ -219,7 +219,7 @@ test('translates the selected word and streams the result into the panel', async
   await reader.app.close()
 })
 
-test('switches the model from the panel dropdown and remembers it after relaunch', async () => {
+test('switches the model from the panel menu and remembers it after relaunch', async () => {
   await seedPaper()
   await seedAiProfiles(
     [
@@ -247,16 +247,18 @@ test('switches the model from the panel dropdown and remembers it after relaunch
   await openPaper(reader.page, 'Sample Paper')
   let panel = await openTranslation(reader.page)
 
-  const select = modelSelect(panel)
-  await select.click()
-  const options = reader.page.getByRole('option')
+  await moreActions(panel).click()
+  const options = reader.page.getByRole('menuitemradio')
   await expect(options).toHaveCount(2)
   await expect(options).toHaveText(['model-a', 'model-b'])
-  await reader.page.getByRole('option', { name: 'model-b', exact: true }).click()
+  await expect(reader.page.getByRole('menuitemradio', { name: 'model-a' })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
+  await reader.page.getByRole('menuitemradio', { name: 'model-b' }).click()
 
   // 等下拉关闭动画结束，避免退场层挡住接下来在阅读区的点击
-  await expect(reader.page.getByRole('option')).toHaveCount(0)
-  await expect(modelSelect(panel)).toHaveText('model-b')
+  await expect(reader.page.getByRole('menuitemradio')).toHaveCount(0)
   await expect
     .poll(async () => (await readJsonFile<StoredSettings>(settingsFile()))?.ai.activeId)
     .toBe('b')
@@ -270,11 +272,15 @@ test('switches the model from the panel dropdown and remembers it after relaunch
   expect(captured[0].authorization).toBe('Bearer sk-b')
   await reader.app.close()
 
-  // 重启后下拉仍选中切换过的配置
+  // 重启后菜单仍选中切换过的配置
   reader = await launchReader(userDataDir)
   await openPaper(reader.page, 'Sample Paper')
   panel = await openTranslation(reader.page)
-  await expect(modelSelect(panel)).toHaveText('model-b')
+  await moreActions(panel).click()
+  await expect(reader.page.getByRole('menuitemradio', { name: 'model-b' })).toHaveAttribute(
+    'aria-checked',
+    'true'
+  )
   await reader.app.close()
 })
 
