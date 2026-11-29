@@ -9,7 +9,7 @@ import {
   normalizeStoredSettings,
   type EncodeApiKey,
   type StoredSettings
-} from '../../src/main/settings'
+} from '../../src/core/main/settings/settings'
 
 const LIBRARY_DIRECTORY = join(tmpdir(), 'reader-bai-papers')
 

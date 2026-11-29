@@ -1,6 +1,10 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
-  "include": ["tests/e2e/**/*", "src/modules/**/tests/e2e/**/*", "playwright.config.ts"],
+  "include": [
+    "tests/e2e/**/*",
+    "src/capabilities/**/tests/e2e/**/*",
+    "playwright.config.ts"
+  ],
   "compilerOptions": {
     "composite": false,
     "noEmit": true,

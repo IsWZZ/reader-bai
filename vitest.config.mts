@@ -2,17 +2,17 @@ import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vitest/config'
 
-const rendererSrc = fileURLToPath(new URL('./src/renderer/src', import.meta.url))
-const modulesSrc = fileURLToPath(new URL('./src/modules', import.meta.url))
-const mainSrc = fileURLToPath(new URL('./src/main', import.meta.url))
+const rendererSrc = fileURLToPath(new URL('./src/core/renderer', import.meta.url))
+const coreSrc = fileURLToPath(new URL('./src/core', import.meta.url))
+const capabilitiesSrc = fileURLToPath(new URL('./src/capabilities', import.meta.url))
 
 export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
       '@renderer': rendererSrc,
-      '@modules': modulesSrc,
-      '@main': mainSrc,
+      '@core': coreSrc,
+      '@capabilities': capabilitiesSrc,
       '@': rendererSrc
     }
   },
@@ -30,14 +30,14 @@ export default defineConfig({
       {
         extends: true,
         test: {
-          name: 'modules',
-          include: ['src/modules/**/tests/**/*.test.ts']
+          name: 'capabilities',
+          include: ['src/capabilities/**/tests/**/*.test.ts']
         }
       }
     ],
     exclude: [
       'tests/e2e/**',
-      'src/modules/**/tests/e2e/**',
+      'src/capabilities/**/tests/e2e/**',
       'node_modules/**',
       'out/**',
       'dist/**'
@@ -47,18 +47,18 @@ export default defineConfig({
       provider: 'v8',
       reportsDirectory: './coverage',
       include: [
-        'src/renderer/src/**/*.{ts,vue}',
-        'src/main/**/*.ts',
-        'src/preload/**/*.ts',
-        'src/modules/**/*.{ts,vue}'
+        'src/core/renderer/**/*.{ts,vue}',
+        'src/core/main/**/*.ts',
+        'src/core/preload/**/*.ts',
+        'src/capabilities/**/*.{ts,vue}'
       ],
       exclude: [
         'tests/**',
-        'src/modules/**/tests/**',
-        'src/renderer/src/components/ui/**',
-        'src/renderer/src/main.ts',
-        'src/renderer/src/types.ts',
-        'src/renderer/src/env.d.ts'
+        'src/capabilities/**/tests/**',
+        'src/core/renderer/components/ui/**',
+        'src/core/renderer/main.ts',
+        'src/core/renderer/types.ts',
+        'src/core/renderer/env.d.ts'
       ]
     }
   }

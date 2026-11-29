@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createAiRequester, type AiChatRequest } from '../../src/main/ai-request'
-import { streamChat, type StreamChatResult } from '../../src/main/ai'
-import { streamAnthropic } from '../../src/main/ai-anthropic'
-import type { StoredAiProfile, StoredSettings } from '../../src/main/settings'
-import type { SettingsStore } from '../../src/main/settings-store'
+import { createAiRequester, type AiChatRequest } from '../../src/core/main/ai/request'
+import { streamChat, type StreamChatResult } from '../../src/core/main/ai/openai'
+import { streamAnthropic } from '../../src/core/main/ai/anthropic'
+import type { StoredAiProfile, StoredSettings } from '../../src/core/main/settings/settings'
+import type { SettingsStore } from '../../src/core/main/settings/settings-store'
 
-vi.mock('../../src/main/ai', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../src/main/ai')>()
+vi.mock('../../src/core/main/ai/openai', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/core/main/ai/openai')>()
   return { ...actual, streamChat: vi.fn() }
 })
 
-vi.mock('../../src/main/ai-anthropic', () => ({ streamAnthropic: vi.fn() }))
+vi.mock('../../src/core/main/ai/anthropic', () => ({ streamAnthropic: vi.fn() }))
 
 const streamChatMock = vi.mocked(streamChat)
 const streamAnthropicMock = vi.mocked(streamAnthropic)
@@ -30,15 +30,22 @@ const PROFILE: StoredAiProfile = {
   enabled: true
 }
 
-const storedSettings = (profiles = [PROFILE]): StoredSettings => ({
+const storedSettings = (
+  profiles = [PROFILE],
+  activeId = profiles[0]?.id ?? ''
+): StoredSettings => ({
   theme: 'light',
   language: 'zh',
-  ai: { profiles, activeId: profiles[0]?.id ?? '' },
+  ai: { profiles, activeId },
   library: { directory: '', autoAnalyze: true }
 })
 
-const makeSettings = (profiles = [PROFILE], decodedKey = 'sk-secret'): SettingsStore => {
-  const read = vi.fn(async () => storedSettings(profiles))
+const makeSettings = (
+  profiles = [PROFILE],
+  decodedKey = 'sk-secret',
+  activeId?: string
+): SettingsStore => {
+  const read = vi.fn(async () => storedSettings(profiles, activeId))
   const decodeApiKey = vi.fn(() => decodedKey)
   return { read, decodeApiKey } as unknown as SettingsStore
 }
@@ -115,6 +122,16 @@ describe('createAiRequester', () => {
     })
 
     expect(streamChatMock.mock.calls[0][0].messages).toEqual([{ role: 'user', content: 'hi' }])
+  })
+
+  it('uses the active profile when profileId is omitted', async () => {
+    const second = { ...PROFILE, id: 'profile-2', model: 'second-model' }
+    const requester = createAiRequester(makeSettings([PROFILE, second], 'sk-secret', 'profile-2'))
+
+    await requester.chat({ ...baseRequest(), profileId: undefined })
+
+    expect(streamChatMock.mock.calls[0][0]).toMatchObject({ model: 'second-model' })
+    expect(streamChatMock).toHaveBeenCalledTimes(1)
   })
 
   it('rejects invalid request and profile identifiers', async () => {
@@ -243,5 +260,46 @@ describe('createAiRequester', () => {
     await flush()
 
     expect(streamChatMock.mock.calls[0][0].signal.aborted).toBe(true)
+  })
+
+  it('resolves the active profile without exposing the key', async () => {
+    const requester = createAiRequester(makeSettings())
+
+    await expect(requester.resolveProfile()).resolves.toEqual({
+      id: PROFILE.id,
+      provider: 'openai',
+      model: PROFILE.model
+    })
+  })
+
+  it('falls back to the first enabled profile when the active one is disabled', async () => {
+    const disabled = { ...PROFILE, enabled: false }
+    const enabled = { ...PROFILE, id: 'profile-2', enabled: true }
+    const requester = createAiRequester(makeSettings([disabled, enabled], 'sk-secret', disabled.id))
+
+    await expect(requester.resolveProfile()).resolves.toMatchObject({ id: 'profile-2' })
+  })
+
+  it('rejects when every profile is disabled', async () => {
+    const requester = createAiRequester(
+      makeSettings([{ ...PROFILE, enabled: false }], 'sk-secret', PROFILE.id)
+    )
+
+    await expect(requester.resolveProfile()).rejects.toThrow('所选 AI 配置已禁用')
+  })
+
+  it('asks for configuration when there are no profiles', async () => {
+    const requester = createAiRequester(makeSettings([]))
+
+    await expect(requester.resolveProfile()).rejects.toThrow('请先在设置中配置 AI 服务')
+  })
+
+  it('accepts an explicitly selected enabled profile', async () => {
+    const second = { ...PROFILE, id: 'profile-2' }
+    const requester = createAiRequester(makeSettings([PROFILE, second], 'sk-secret', PROFILE.id))
+
+    await expect(requester.chat({ ...baseRequest(), profileId: 'profile-2' })).resolves.toEqual(
+      okResult()
+    )
   })
 })

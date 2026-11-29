@@ -1,11 +1,11 @@
 ---
 paths:
-  - "src/renderer/src/lib/locales/*.ts"
+  - "src/core/renderer/lib/locales/*.ts"
 ---
 
 # 中英文语言包必须成对同步修改
 
-`src/renderer/src/lib/locales/` 下每个语言包（当前为 `zh.ts` 和 `en.ts`）都是同一份消息键的不同语言版本。
+`src/core/renderer/lib/locales/` 下每个语言包（当前为 `zh.ts` 和 `en.ts`）都是同一份消息键的不同语言版本。
 
 - 只要修改了其中任意一个语言包，必须在**同一次修改**里同步更新其他所有语言包，不允许只改中文或只改英文。
 - 新增消息键时，先在 `zh.ts` 添加（唯一消息源，`MessageKey` 由它推导），再补 `en.ts` 的对应译文。

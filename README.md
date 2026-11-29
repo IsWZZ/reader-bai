@@ -76,17 +76,16 @@ npm run dev
 ```text
 reader-bai/
 ├─ src/
-│  ├─ main/            # Electron 主进程：IPC、持久化、AI 网关
-│  ├─ modules/         # B 层内置模块（translation：独立进程 + 类模块结构）
-│  ├─ preload/         # 最小 window.api 桥接与类型声明
-│  └─ renderer/        # Vue 3 渲染进程：书库、阅读器、翻译面板、设置
-├─ tests/              # unit / component / e2e
-├─ docs/               # 架构、安全、PDF、测试规范
+│  ├─ core/            # 平台：main / preload / renderer（外壳、服务、槽位）
+│  ├─ capabilities/    # 能力：library（必选）、translation（内置）
+│  └─ ...
+├─ tests/              # 平台核心的 unit / component / e2e
+├─ docs/               # 架构、core/能力、安全、PDF、测试规范
 ├─ build/ resources/   # 打包资源
 └─ out/                # 构建产物（不提交）
 ```
 
-三个进程各自有独立的约定文件：[主进程](src/main/CLAUDE.md)、[预加载](src/preload/CLAUDE.md)、[渲染进程](src/renderer/CLAUDE.md)。
+三个进程各自有独立的约定文件：[主进程](src/core/main/CLAUDE.md)、[预加载](src/core/preload/CLAUDE.md)、[渲染进程](src/core/renderer/CLAUDE.md)；能力的约定见 [src/capabilities/CLAUDE.md](src/capabilities/CLAUDE.md)。
 
 ## 产品方向
 

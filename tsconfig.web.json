@@ -1,27 +1,24 @@
 {
   "extends": "@electron-toolkit/tsconfig/tsconfig.web.json",
   "include": [
-    "src/renderer/src/env.d.ts",
-    "src/renderer/src/**/*",
-    "src/renderer/src/**/*.vue",
-    "src/modules/translation/renderer/**/*",
-    "src/modules/translation/renderer/**/*.vue",
-    "src/modules/translation/manifest.ts",
-    "src/preload/*.d.ts"
+    "src/core/renderer/env.d.ts",
+    "src/core/renderer/**/*",
+    "src/core/renderer/**/*.vue",
+    "src/capabilities/**/shared/**/*",
+    "src/capabilities/**/renderer/**/*",
+    "src/capabilities/**/renderer/**/*.vue",
+    "src/capabilities/*/manifest.ts",
+    "src/capabilities/**/preload/*.d.ts",
+    "src/core/preload/*.d.ts"
   ],
   "compilerOptions": {
     "composite": true,
     "baseUrl": ".",
     "paths": {
-      "@renderer/*": [
-        "src/renderer/src/*"
-      ],
-      "@modules/*": [
-        "src/modules/*"
-      ],
-      "@/*": [
-        "src/renderer/src/*"
-      ]
+      "@renderer/*": ["src/core/renderer/*"],
+      "@core/*": ["src/core/*"],
+      "@capabilities/*": ["src/capabilities/*"],
+      "@/*": ["src/core/renderer/*"]
     }
   }
 }

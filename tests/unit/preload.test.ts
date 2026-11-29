@@ -21,7 +21,7 @@ vi.mock('electron', () => ({
 let api: Api
 
 beforeAll(async () => {
-  await import('../../src/preload/index')
+  await import('../../src/core/preload/index')
   const [name, exposed] = electron.exposeInMainWorld.mock.calls[0] as unknown as [string, Api]
   expect(name).toBe('api')
   api = exposed

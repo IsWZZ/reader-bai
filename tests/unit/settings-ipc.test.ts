@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
-import type { AppSettings, StoredSettings } from '../../src/main/settings'
-import type { SettingsStore } from '../../src/main/settings-store'
+import type { AppSettings, StoredSettings } from '../../src/core/main/settings/settings'
+import type { SettingsStore } from '../../src/core/main/settings/settings-store'
 
 const electron = vi.hoisted(() => ({
   handlers: new Map<string, (...args: unknown[]) => unknown>(),
@@ -24,10 +24,10 @@ vi.mock('electron', () => ({
   }
 }))
 
-let registerSettingsIpc: typeof import('../../src/main/ipc/settings').registerSettingsIpc
+let registerSettingsIpc: typeof import('../../src/core/main/ipc/settings').registerSettingsIpc
 
 beforeAll(async () => {
-  ;({ registerSettingsIpc } = await import('../../src/main/ipc/settings'))
+  ;({ registerSettingsIpc } = await import('../../src/core/main/ipc/settings'))
 })
 
 const OLD_BASE_URL = 'https://old.example.com/v1'

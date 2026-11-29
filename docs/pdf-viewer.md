@@ -1,6 +1,6 @@
 # PDF 阅读器模块规则（PdfViewer）
 
-`src/renderer/src/components/PdfViewer.vue` 是最大的组件，负责 pdf.js 渲染、缩放、文本选择与注释。修改前先看这里的约束。
+`src/capabilities/library/renderer/components/PdfViewer.vue` 是最大的组件，负责 pdf.js 渲染、缩放、文本选择与注释。修改前先看这里的约束。
 
 ## 职责与输入
 
@@ -29,7 +29,7 @@
 - `zoom = 1` 表示适应容器宽度；范围 0.5–3，步进 1.2。实际页宽 = `availableWidth * zoom`。
 - 缩放时先取消所有渲染、更新 canvas 的 CSS 占位尺寸，再重新渲染可视页；`pendingSelection` 会清空。
 - `ResizeObserver` 先同步更新 canvas 尺寸，再 debounce 300ms 并用 `requestIdleCallback` 重绘；容器宽度为 0（面板开合中）时直接忽略。
-- pdf.js worker 必须在 `src/renderer/src/lib/pdf.ts` 中内联（`?worker&inline`），否则打包后的 `file://` 环境加载不到 worker。解析 PDF 元数据标题时要创建独立 worker 并销毁，不能影响阅读器共用的那个。
+- pdf.js worker 必须在 `src/capabilities/library/renderer/lib/pdf.ts` 中内联（`?worker&inline`），否则打包后的 `file://` 环境加载不到 worker。解析 PDF 元数据标题时要创建独立 worker 并销毁，不能影响阅读器共用的那个。
 
 ## 选区：单击选词、双击选句
 

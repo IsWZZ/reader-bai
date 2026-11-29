@@ -25,18 +25,18 @@
 
 ## 现有防护
 
-- [window.ts](../src/main/window.ts) 开启 `sandbox` 和 `contextIsolation`，关闭 `nodeIntegration` 与 `webviewTag`；生产环境关闭 DevTools。
-- [index.html](../src/renderer/index.html) 通过 CSP 限制资源：`default-src 'self'`、`script-src 'self'`、`worker-src 'self' blob:`，渲染进程无法连接外部地址。
+- [window.ts](../src/core/main/window.ts) 开启 `sandbox` 和 `contextIsolation`，关闭 `nodeIntegration` 与 `webviewTag`；生产环境关闭 DevTools。
+- [index.html](../src/core/renderer/index.html) 通过 CSP 限制资源：`default-src 'self'`、`script-src 'self'`、`worker-src 'self' blob:`，渲染进程无法连接外部地址。
 - 新窗口请求和主窗口导航一律拒绝，只有 `http(s)` 链接交给系统浏览器，避免在应用内加载任意页面或打开本地文件。
 - `session.setPermissionRequestHandler` / `setPermissionCheckHandler` 默认拒绝摄像头、麦克风、通知、剪贴板等权限。
 - Preload 只暴露 `window.api`，不暴露 `electronAPI`、Node 或文件系统。
 - `paper:read` 校验路径属于论文库；`dialog:importPaper` 只接受文件对话框的结果，不接受渲染进程指定任意路径。
 - 导入时把文件复制到论文库目录（默认 `userData/Userdata/papers`），目录只能通过 `dialog:chooseDirectory` 的原生对话框选择；`library.directory` 在主进程校验为绝对路径，非法值拒绝写入。
 - 标注的新增和删除同样校验论文库归属。
-- AI 请求只在主进程发起（[ai.ts](../src/main/ai.ts)、[ai-request.ts](../src/main/ai-request.ts)）；翻译宿主只收到待翻译文本和请求标识，拿不到 Key、设置、文件系统或窗口。`translation:translate` 和宿主协议都会校验 source 长度、消息体积和错误长度。
+- AI 请求只在主进程发起（[ai/openai.ts](../src/core/main/ai/openai.ts)、[ai/request.ts](../src/core/main/ai/request.ts)）；翻译宿主只收到待翻译文本和请求标识，拿不到 Key、设置、文件系统或窗口。`translation:translate` 和宿主协议都会校验 source 长度、消息体积和错误长度。
 - AI Base URL 只允许 HTTPS；仅 `localhost` / `127.0.0.1` / `[::1]` 可使用 HTTP，保存和发起请求时都会校验。
 - 论文元数据解析只在主进程发起：没有 AI 配置时不读取 PDF、不发外部请求；Crossref 请求固定访问 `https://api.crossref.org`，DOI 先做格式校验，标题检索有相似度阈值、超时和响应体积上限，失败时只保留 AI 结果。
-- Key 优先用 Electron `safeStorage` 加密后落盘，见 [settings-store.ts](../src/main/settings-store.ts)；系统安全存储不可用时 `settings:get` 返回 `keyStorage: 'plaintext'`，设置页会明确提示 Key 将以明文保存。
+- Key 优先用 Electron `safeStorage` 加密后落盘，见 [settings/settings-store.ts](../src/core/main/settings/settings-store.ts)；系统安全存储不可用时 `settings:get` 返回 `keyStorage: 'plaintext'`，设置页会明确提示 Key 将以明文保存。
 - `settings:get` 只返回 `hasApiKey`，不返回明文或密文 Key；`settings:update` 中未带 `apiKey` 的配置保留原有 Key，新增配置必须填写。
 - 已有 Key 的配置一旦更改 origin（协议、主机、端口），`settings:update` 会先弹出主进程原生确认；取消则整体拒绝保存。
 - 设置、书库和 AI 消息都有规范化逻辑，异常文件按空数据降级，不会导致启动失败。

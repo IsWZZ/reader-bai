@@ -4,21 +4,24 @@
     "tests/unit/**/*",
     "tests/component/**/*",
     "tests/setup.ts",
-    "src/renderer/src/env.d.ts",
-    "src/modules/translation/**/*",
-    "src/modules/translation/**/*.vue",
-    "src/preload/*.d.ts"
+    "src/core/renderer/env.d.ts",
+    "src/capabilities/**/shared/**/*",
+    "src/capabilities/**/renderer/**/*",
+    "src/capabilities/**/renderer/**/*.vue",
+    "src/capabilities/**/tests/**/*",
+    "src/capabilities/**/preload/*.d.ts",
+    "src/core/preload/*.d.ts"
   ],
-  "exclude": ["src/modules/**/tests/e2e/**"],
+  "exclude": ["src/capabilities/**/tests/e2e/**"],
   "compilerOptions": {
     "composite": false,
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@renderer/*": ["src/renderer/src/*"],
-      "@modules/*": ["src/modules/*"],
-      "@main/*": ["src/main/*"],
-      "@/*": ["src/renderer/src/*"]
+      "@renderer/*": ["src/core/renderer/*"],
+      "@core/*": ["src/core/*"],
+      "@capabilities/*": ["src/capabilities/*"],
+      "@/*": ["src/core/renderer/*"]
     }
   }
 }

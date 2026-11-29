@@ -47,7 +47,7 @@
 
 ## 核心设计原则
 
-1. **Electron 只是平台。** 主进程负责窗口、生命周期、文件系统、系统集成、安全存储、网络代理和自动更新；业务能力不往 `src/main/index.ts` 里堆。
+1. **Electron 只是平台。** 主进程负责窗口、生命周期、文件系统、系统集成、安全存储、网络代理和自动更新；业务能力不往 `src/core/main/index.ts` 里堆。
 2. **核心轻量内置。** 书库、阅读、标注属于 A 层，必须轻量、开箱即用、不要求可卸载；翻译属于 B 层内置模块，默认可用，但必须保持进程和目录边界。
 3. **内置模块与第三方插件分开。** B 层与 A 同信任级，用贡献接口接入、可关闭；C 层才进入插件宿主，具备 manifest、权限和沙箱。
 4. **可替换实现插件化。** 有多种实现、第三方愿意贡献、生命周期独立的能力（检索源、模型提供商、导出格式等）放 C 层。
@@ -59,15 +59,15 @@
 
 | 层                         | 职责                                                    | 落点（现在 / 以后）                                      |
 | -------------------------- | ------------------------------------------------------- | -------------------------------------------------------- |
-| Electron 平台              | 窗口、菜单、生命周期、协议、文件、加密、更新、安全策略  | `src/main`（现在）                                       |
-| 平台服务                   | 书库、标注、设置、AI 网关、事件总线、命令系统、模块存储 | `src/main` + `src/preload`（逐步抽出）                   |
-| 平台核心能力（A）          | 书库、阅读、标注、设置                                  | `src/main` + `src/renderer/src`，保持轻量                |
-| 内置模块（B）              | 翻译、知识库、云端查找入口、写作、推荐入口、社区客户端  | `src/modules/*`，随应用分发；翻译已有独立进程             |
+| Electron 平台              | 窗口、菜单、生命周期、协议、文件、加密、更新、安全策略  | `src/core`（现在）                                       |
+| 平台服务                   | 设置、AI 网关、事件、数据目录、卸载清理                 | `src/core/main` + `src/core/preload`（现在）             |
+| 平台核心能力（A）          | 书库、阅读、标注、设置                                  | `src/capabilities/library`（必选能力）+ core 设置        |
+| 内置模块（B）              | 翻译、知识库、云端查找入口、写作、推荐入口、社区客户端  | `src/capabilities/*`，随应用分发；翻译已有独立进程             |
 | 插件宿主 + 第三方插件（C） | 发现、加载、权限、进程隔离；检索源、格式、提供商等      | 暂缓，当前代码已移除；需要时重新引入                     |
 | 云端服务（D）              | 账号、同步、推荐、社区、检索代理                        | 独立后端仓库/服务，不在本仓库                            |
-| 渲染外壳                   | 布局、活动栏、面板槽位、命令面板、通知                  | `src/renderer/src`（收缩为壳）                           |
+| 渲染外壳                   | 布局、活动栏、面板槽位、命令面板、通知                  | `src/core/renderer/shell`（已抽出）                           |
 
-当前代码只实现“外壳 + 平台核心 + 内置模块”的 A/B 两层。阅读属于 A 层；翻译已迁入 `src/modules/translation/`，按类模块结构组织，翻译逻辑运行在独立的 `translation-host` utilityProcess，点击活动栏时懒启动、常驻到应用退出。B 层设计上可整体关闭，但当前翻译模块先做目录和进程隔离，暂未提供启停开关。C 层插件宿主和平台工具已移除，后续需要时再重新引入；AI 对话 / agent 能力已移除，当前只提供翻译。
+当前代码实现“外壳 + 平台服务 + 能力”的结构。阅读属于 A 层，以必选能力 `src/capabilities/library/` 提供；翻译属于 B 层，迁入 `src/capabilities/translation/`，按类模块结构组织，翻译逻辑运行在独立的 `translation-host` utilityProcess，点击活动栏时懒启动、常驻到应用退出。B 层设计上可整体关闭，但当前翻译能力先做目录和进程隔离，暂未提供启停开关。C 层插件宿主和平台工具已移除，后续需要时再重新引入；AI 对话 / agent 能力已移除，当前只提供翻译。
 
 ## 需要预留的扩展点
 
@@ -205,13 +205,13 @@ for (let step = 0; step < 12 && !run.signal.aborted; step++) {
 
 ### 当前已落地的基础
 
-- `src/main/ai.ts`：OpenAI 兼容接口的流式文本解析，归一化为 `StreamChatResult`。当前只保留文本能力，工具调用在移除 agent 时一并删除。
-- `src/main/ai-anthropic.ts`：Anthropic Messages API（`/v1/messages`）适配层，负责消息/工具定义转换和 SSE 事件解析，输出与 `ai.ts` 相同的 `StreamChatResult`；由配置里的 `provider` 选择。
+- `src/core/main/ai/openai.ts`：OpenAI 兼容接口的流式文本解析，归一化为 `StreamChatResult`。当前只保留文本能力，工具调用在移除 agent 时一并删除。
+- `src/core/main/ai/anthropic.ts`：Anthropic Messages API（`/v1/messages`）适配层，负责消息/工具定义转换和 SSE 事件解析，输出与 `openai.ts` 相同的 `StreamChatResult`；由配置里的 `provider` 选择。
 - 论文元数据解析用 `AbortController` + 超时限制单次请求；agent 移除后不再保留 run/预算抽象。
-- `src/main/ai-request.ts`：单次模型请求的执行边界，负责解析配置、解密 Key、校验 Base URL、计步和取消；翻译宿主与论文元数据解析共用，不再接收 AI 工具 schema。
-- `src/main/pdf-text.ts`：主进程侧的 PDF 文本提取，pdfjs 按需动态加载，限制文件大小和解析超时；当前只服务导入后的元数据解析。
-- `src/modules/translation/`：B 层翻译模块，按类模块结构组织（`manifest.ts` + `main/index.ts` + `renderer/index.ts` + `preload/api.ts`）。翻译逻辑和系统提示词运行在独立的 `translation-host` utilityProcess；主进程通过 `translation:activate/translate/abort` 管理，chunk 走 `translation:chunk`。
-- `src/main/index.ts` 只创建并注册翻译模块；`translation:activate`（活动栏点击）才 fork 宿主，之后常驻，应用退出时 `deactivate()`。
+- `src/core/main/ai/request.ts`：单次模型请求的执行边界，负责解析配置、解密 Key、校验 Base URL、计步和取消；翻译宿主与论文元数据解析共用，不再接收 AI 工具 schema。
+- `src/capabilities/library/main/pdf-text.ts`：书库能力的主进程 PDF 文本提取，pdfjs 按需动态加载，限制文件大小和解析超时；只服务导入后的元数据解析。
+- `src/capabilities/translation/`：B 层翻译模块，按类模块结构组织（`manifest.ts` + `main/index.ts` + `renderer/index.ts` + `preload/api.ts`）。翻译逻辑和系统提示词运行在独立的 `translation-host` utilityProcess；主进程通过 `translation:activate/translate/abort` 管理，chunk 走 `translation:chunk`。
+- `src/core/main/index.ts` 只创建并注册翻译模块；`translation:activate`（活动栏点击）才 fork 宿主，之后常驻，应用退出时 `deactivate()`。
 - `TranslationPanel.vue` + `useTranslationStore`：只提供模型选择和译文展示；选词、防抖、流式增量和取消留在渲染进程，订阅清理在 store 的 `onScopeDispose`。
 
 未来重新引入 C 层扩展宿主时，插件 API 可以直接复用模型网关；工具、run/预算边界等需要时再加，不需要重写 SSE 解析。
@@ -257,12 +257,12 @@ for (let step = 0; step < 12 && !run.signal.aborted; step++) {
 
 当前只实现 A/B 两层，按下面的规则写代码，避免加深耦合：
 
-- 新增能力前先判定属于 A/B/C/D 哪一层；不要把产品核心体验直接做成第三方插件，也不要继续堆进 `Home.vue` 或 `PdfViewer.vue`。
+- 新增能力前先判定属于 A/B/C/D 哪一层；不要把产品核心体验直接做成第三方插件，也不要继续堆进 `AppShell.vue`、`Home.vue` 或 `PdfViewer.vue`。
 - 新功能做成独立组件 + store，通过 props / 事件与外壳通信；跨功能不要互相 import store，用共享 store、事件或平台服务。
 - 新增 IPC 通道按 `<domain>:<action>` 命名，并在 preload 暴露**最小**接口；主进程负责校验。
 - 设置项按域组织（如已有的 `ai`），不要把所有模块/插件的配置平铺进根对象。
 - 需要长任务（索引、下载、模型请求）时走主进程或 Worker，不要在渲染主线程阻塞 UI。
 - 网络请求集中在主进程，渲染进程不直接 `fetch` 外部服务。
-- AI 请求统一走 `src/main/ai.ts` 的网关；不在组件或内置模块里直接 `fetch`、解析 SSE 或绑定某家供应商的 SDK。新增模型能力先做网关归一化，再暴露给调用方。
+- AI 请求统一走 `src/core/main/ai/openai.ts` 的网关；不在组件或内置模块里直接 `fetch`、解析 SSE 或绑定某家供应商的 SDK。新增模型能力先做网关归一化，再暴露给调用方。
 - 删除、批量修改等破坏性操作一律在执行边界确认。
 - 上游 API Key 不进入渲染进程、日志或错误信息。

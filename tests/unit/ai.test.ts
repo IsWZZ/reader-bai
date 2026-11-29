@@ -5,7 +5,7 @@ import {
   streamChat,
   type ChatMessage,
   type StreamChatOptions
-} from '../../src/main/ai'
+} from '../../src/core/main/ai/openai'
 
 const encoder = new TextEncoder()
 

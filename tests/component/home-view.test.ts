@@ -1,5 +1,5 @@
 // 外壳会间接 import 阅读器；jsdom 里没有 pdfjs 需要的 Worker
-vi.mock('@renderer/lib/pdf', () => ({
+vi.mock('@capabilities/library/renderer/lib/pdf', () => ({
   pdfjsLib: {},
   readPdfTitle: vi.fn()
 }))
@@ -7,15 +7,16 @@ vi.mock('@renderer/lib/pdf', () => ({
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Home from '@renderer/views/Home.vue'
-import ActivityBar from '@renderer/components/ActivityBar.vue'
-import TranslationPanel from '@modules/translation/renderer/components/TranslationPanel.vue'
-import LibraryPanel from '@renderer/components/LibraryPanel.vue'
-import PdfViewer from '@renderer/components/PdfViewer.vue'
-import PaperInfoPanel from '@renderer/components/PaperInfoPanel.vue'
-import PaperTabs from '@renderer/components/PaperTabs.vue'
-import RightSidebar from '@renderer/components/RightSidebar.vue'
+import AppShell from '@renderer/shell/AppShell.vue'
+import SidebarFrame from '@renderer/shell/SidebarFrame.vue'
+import LibraryPanel from '@capabilities/library/renderer/components/LibraryPanel.vue'
+import PdfViewer from '@capabilities/library/renderer/components/PdfViewer.vue'
+import PaperInfoPanel from '@capabilities/library/renderer/components/PaperInfoPanel.vue'
+import PaperMetadataDialog from '@capabilities/library/renderer/components/PaperMetadataDialog.vue'
+import PaperTabs from '@capabilities/library/renderer/components/PaperTabs.vue'
 import SettingsDialog from '@renderer/components/SettingsDialog.vue'
+import TranslationPanel from '@capabilities/translation/renderer/components/TranslationPanel.vue'
+import { useShellStore } from '@renderer/shell/useShell'
 import { useSettingsStore } from '@renderer/store/settings'
 import type { AiProfile, AppSettings, Paper, TranslationRequest } from '@renderer/types'
 
@@ -48,9 +49,14 @@ const PAPER: Paper = {
 
 const translate = vi.fn<(request: TranslationRequest) => Promise<string>>()
 
-// 阅读面板嵌在 TabsContent 里，stub 时也要渲染默认插槽，才能找到 PdfViewer
-const mountHome = (): VueWrapper =>
-  mount(Home, { shallow: true, global: { renderStubDefaultSlot: true } })
+let wrappers: VueWrapper[] = []
+
+// 阅读器依赖 pdfjs worker，组件测试里用 stub 代替，但仍可触发选区事件
+const mountShell = (): VueWrapper => {
+  const wrapper = mount(AppShell, { global: { stubs: { PdfViewer: true } } })
+  wrappers.push(wrapper)
+  return wrapper
+}
 
 const selectPaper = async (wrapper: VueWrapper, paper: Paper = PAPER): Promise<void> => {
   wrapper.findComponent(LibraryPanel).vm.$emit('select-paper', paper)
@@ -63,9 +69,13 @@ const selectText = async (wrapper: VueWrapper, text: string): Promise<void> => {
 }
 
 const openTranslation = async (wrapper: VueWrapper): Promise<void> => {
-  wrapper.findComponent(ActivityBar).vm.$emit('toggle-translation')
-  await wrapper.vm.$nextTick()
+  await wrapper.get('button[aria-label="翻译"]').trigger('click')
 }
+
+afterEach(() => {
+  wrappers.forEach((wrapper) => wrapper.unmount())
+  wrappers = []
+})
 
 describe('Home shell wiring', () => {
   beforeEach(async () => {
@@ -82,10 +92,9 @@ describe('Home shell wiring', () => {
 
   it('opens AI settings instead of the translation panel when no AI is configured', async () => {
     useSettingsStore().$patch({ settings: { ...SETTINGS, ai: { profiles: [], activeId: '' } } })
-    const wrapper = mountHome()
+    const wrapper = mountShell()
 
-    wrapper.findComponent(ActivityBar).vm.$emit('toggle-translation')
-    await wrapper.vm.$nextTick()
+    await openTranslation(wrapper)
 
     expect(wrapper.findComponent(TranslationPanel).exists()).toBe(false)
     const dialog = wrapper.findComponent(SettingsDialog)
@@ -94,10 +103,9 @@ describe('Home shell wiring', () => {
   })
 
   it('opens the requested settings section from the shell', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
 
-    wrapper.findComponent(ActivityBar).vm.$emit('openSettings')
-    await wrapper.vm.$nextTick()
+    await wrapper.get('button[aria-label="设置"]').trigger('click')
 
     const dialog = wrapper.findComponent(SettingsDialog)
     expect(dialog.props('open')).toBe(true)
@@ -116,7 +124,7 @@ describe('Home shell wiring', () => {
       })
     } as unknown as Api
 
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await flushPromises()
     expect(wrapper.classes()).toContain('pt-10')
 
@@ -133,7 +141,7 @@ describe('Home shell wiring', () => {
   })
 
   it('opens AI settings when the library requests configuration', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
 
     wrapper.findComponent(LibraryPanel).vm.$emit('request-ai-settings')
     await wrapper.vm.$nextTick()
@@ -145,14 +153,14 @@ describe('Home shell wiring', () => {
 
   it('shows paper info automatically after opening a paper, even without AI', async () => {
     useSettingsStore().$patch({ settings: { ...SETTINGS, ai: { profiles: [], activeId: '' } } })
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
     const panel = wrapper.findComponent(PaperInfoPanel)
     expect(panel.exists()).toBe(true)
     expect(panel.props('paper')).toMatchObject({ id: PAPER.id })
     // 右侧栏宽度受限，窗口较窄时也要给阅读区留出更大空间
-    expect(wrapper.findComponent(RightSidebar).props('maxWidth')).toBe(
+    expect(wrapper.findComponent(SidebarFrame).props('maxWidth')).toBe(
       'max(280px, calc(100% - 312px - 320px))'
     )
     // 没有 AI 配置也不会被带去设置页
@@ -160,12 +168,12 @@ describe('Home shell wiring', () => {
   })
 
   it('reopens the paper info panel from the library', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
-    wrapper.findComponent(RightSidebar).vm.$emit('close')
+    wrapper.findComponent(SidebarFrame).vm.$emit('close')
     await wrapper.vm.$nextTick()
-    expect(wrapper.findComponent(RightSidebar).exists()).toBe(false)
+    expect(wrapper.findComponent(SidebarFrame).exists()).toBe(false)
 
     const second: Paper = { ...PAPER, id: 'paper-2', path: '/papers/paper-2.pdf' }
     wrapper.findComponent(LibraryPanel).vm.$emit('show-paper-info', second)
@@ -176,15 +184,15 @@ describe('Home shell wiring', () => {
   })
 
   it('keeps the paper info panel closed after the user closes it', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
-    wrapper.findComponent(RightSidebar).vm.$emit('close')
+    wrapper.findComponent(SidebarFrame).vm.$emit('close')
     await wrapper.vm.$nextTick()
-    expect(wrapper.findComponent(RightSidebar).exists()).toBe(false)
+    expect(wrapper.findComponent(SidebarFrame).exists()).toBe(false)
 
     await selectPaper(wrapper, { ...PAPER, id: 'paper-2', path: '/papers/paper-2.pdf' })
-    expect(wrapper.findComponent(RightSidebar).exists()).toBe(false)
+    expect(wrapper.findComponent(SidebarFrame).exists()).toBe(false)
 
     // 从论文库菜单显式打开后，后续切换论文恢复自动展示
     wrapper.findComponent(LibraryPanel).vm.$emit('show-paper-info', PAPER)
@@ -196,7 +204,7 @@ describe('Home shell wiring', () => {
   })
 
   it('keeps the translation panel open instead of opening paper info automatically', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
     await openTranslation(wrapper)
     expect(wrapper.findComponent(PaperInfoPanel).exists()).toBe(false)
@@ -207,8 +215,21 @@ describe('Home shell wiring', () => {
     expect(wrapper.findComponent(PaperInfoPanel).exists()).toBe(false)
   })
 
+  it('opens the metadata editor from the paper info panel header', async () => {
+    const wrapper = mountShell()
+    await selectPaper(wrapper)
+
+    await wrapper.get('button[aria-label="编辑"]').trigger('click')
+    await flushPromises()
+
+    const dialog = wrapper.findComponent(PaperMetadataDialog)
+    expect(dialog.props('open')).toBe(true)
+    expect(dialog.props('editing')).toBe(true)
+    expect(dialog.props('paper')).toMatchObject({ id: PAPER.id })
+  })
+
   it('syncs metadata updates into the open paper shown in the info panel', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
     const updated: Paper = {
@@ -242,7 +263,7 @@ describe('Home reading area', () => {
   })
 
   it('keeps the library expanded until a paper is opened', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await flushPromises()
 
     expect(wrapper.find('main').exists()).toBe(false)
@@ -257,7 +278,7 @@ describe('Home reading area', () => {
   })
 
   it('expands the library again when the last tab is closed', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
     wrapper.findComponent(PaperTabs).vm.$emit('close', PAPER.id)
@@ -266,6 +287,32 @@ describe('Home reading area', () => {
     expect(wrapper.findComponent(PaperTabs).exists()).toBe(false)
     expect(wrapper.find('main').exists()).toBe(false)
     expect(wrapper.findComponent(LibraryPanel).props('expanded')).toBe(true)
+  })
+
+  it('resizes the library and right sidebar within their limits', async () => {
+    const wrapper = mountShell()
+    await selectPaper(wrapper)
+    const shell = useShellStore()
+    const dividers = wrapper.findAll('.cursor-col-resize')
+    expect(dividers).toHaveLength(2)
+
+    await dividers[0].trigger('mousedown', { clientX: 300 })
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 350 }))
+    expect(shell.leftWidth).toBe(306)
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1000 }))
+    expect(shell.leftWidth).toBe(500)
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: -1000 }))
+    expect(shell.leftWidth).toBe(200)
+    document.dispatchEvent(new MouseEvent('mouseup'))
+
+    await dividers[1].trigger('mousedown', { clientX: 500 })
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 450 }))
+    expect(shell.rightWidth).toBe(390)
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: 1000 }))
+    expect(shell.rightWidth).toBe(280)
+    document.dispatchEvent(new MouseEvent('mousemove', { clientX: -1000 }))
+    expect(shell.rightWidth).toBe(900)
+    document.dispatchEvent(new MouseEvent('mouseup'))
   })
 })
 
@@ -291,7 +338,7 @@ describe('Home selection wiring', () => {
   })
 
   it('does not request a translation while the translation panel is closed', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
     await selectText(wrapper, 'hello')
@@ -301,7 +348,7 @@ describe('Home selection wiring', () => {
   })
 
   it('translates the latest selection when the translation panel opens', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
     await selectText(wrapper, 'first')
@@ -315,7 +362,7 @@ describe('Home selection wiring', () => {
   })
 
   it('translates a selection right away while the panel is open', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
     await openTranslation(wrapper)
 
@@ -326,7 +373,7 @@ describe('Home selection wiring', () => {
   })
 
   it('forgets the pending selection when the paper changes', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
     await selectText(wrapper, 'hello')
 
@@ -338,7 +385,7 @@ describe('Home selection wiring', () => {
   })
 
   it('keeps opened papers as tabs and activates the latest one', async () => {
-    const wrapper = mountHome()
+    const wrapper = mountShell()
     await selectPaper(wrapper)
 
     const second = { ...PAPER, id: 'paper-2', path: '/papers/paper-2.pdf', title: 'Paper Two' }

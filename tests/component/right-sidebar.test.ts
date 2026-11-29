@@ -1,11 +1,11 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { Languages } from 'lucide-vue-next'
-import RightSidebar from '@renderer/components/RightSidebar.vue'
+import SidebarFrame from '@renderer/shell/SidebarFrame.vue'
 
-describe('RightSidebar', () => {
+describe('SidebarFrame', () => {
   it('renders the view label, title and slot content', () => {
-    const wrapper = mount(RightSidebar, {
+    const wrapper = mount(SidebarFrame, {
       props: {
         width: 320,
         maxWidth: 'calc((100% - 360px) / 2)',
@@ -23,7 +23,7 @@ describe('RightSidebar', () => {
   })
 
   it('renders the icon and header actions', () => {
-    const wrapper = mount(RightSidebar, {
+    const wrapper = mount(SidebarFrame, {
       props: { width: 320, label: '翻译面板', title: '翻译', icon: Languages },
       slots: { actions: '<button aria-label="编辑">edit</button>' }
     })
@@ -33,7 +33,7 @@ describe('RightSidebar', () => {
   })
 
   it('emits close and uses the view-specific close label', async () => {
-    const wrapper = mount(RightSidebar, {
+    const wrapper = mount(SidebarFrame, {
       props: { width: 320, label: '翻译面板', title: '翻译', closeLabel: '关闭翻译面板' }
     })
 
@@ -43,7 +43,7 @@ describe('RightSidebar', () => {
   })
 
   it('falls back to the generic close label', () => {
-    const wrapper = mount(RightSidebar, {
+    const wrapper = mount(SidebarFrame, {
       props: { width: 320, label: '论文信息', title: '论文信息' }
     })
 

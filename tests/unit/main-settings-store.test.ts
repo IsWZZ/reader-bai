@@ -2,8 +2,8 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createSettingsStore } from '../../src/main/settings-store'
-import type { StoredAiProfile } from '../../src/main/settings'
+import { createSettingsStore } from '../../src/core/main/settings/settings-store'
+import type { StoredAiProfile } from '../../src/core/main/settings/settings'
 
 // settings-store 直接依赖 Electron 的 safeStorage；用可切换的假实现覆盖加密和降级路径
 const mocks = vi.hoisted(() => {

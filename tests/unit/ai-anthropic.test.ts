@@ -4,8 +4,8 @@ import {
   anthropicMessagesUrl,
   streamAnthropic,
   toAnthropicMessages
-} from '../../src/main/ai-anthropic'
-import type { ChatMessage, StreamChatOptions } from '../../src/main/ai'
+} from '../../src/core/main/ai/anthropic'
+import type { ChatMessage, StreamChatOptions } from '../../src/core/main/ai/openai'
 
 interface FakeResponseInit {
   status?: number

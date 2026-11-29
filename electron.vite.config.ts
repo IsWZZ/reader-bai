@@ -3,23 +3,24 @@ import { defineConfig } from 'electron-vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 
-const modulesDir = resolve('src/modules')
-const mainDir = resolve('src/main')
+const coreDir = resolve('src/core')
+const capabilitiesDir = resolve('src/capabilities')
+const rendererDir = resolve('src/core/renderer')
 
 export default defineConfig({
   main: {
     resolve: {
       alias: {
-        '@main': mainDir,
-        '@modules': modulesDir
+        '@core': coreDir,
+        '@capabilities': capabilitiesDir
       }
     },
     build: {
       rollupOptions: {
         input: {
-          index: resolve('src/main/index.ts'),
+          index: resolve('src/core/main/index.ts'),
           // 翻译宿主是独立 utilityProcess，必须单独产出入口
-          'translation-host': resolve('src/modules/translation/main/host-process.ts')
+          'translation-host': resolve('src/capabilities/translation/main/host-process.ts')
         }
       }
     }
@@ -27,17 +28,33 @@ export default defineConfig({
   preload: {
     resolve: {
       alias: {
-        '@modules': modulesDir
+        '@core': coreDir,
+        '@capabilities': capabilitiesDir
+      }
+    },
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve('src/core/preload/index.ts')
+        }
       }
     }
   }, //预加载
   //渲染进程
   renderer: {
+    root: rendererDir,
+    build: {
+      rolldownOptions: {
+        // electron-vite 默认查找 src/renderer/index.html，迁移到 core 后必须显式指定
+        input: resolve('src/core/renderer/index.html')
+      }
+    },
     resolve: {
       alias: {
-        '@renderer': resolve('src/renderer/src'),
-        '@modules': modulesDir,
-        '@': resolve('src/renderer/src')
+        '@core': coreDir,
+        '@capabilities': capabilitiesDir,
+        '@renderer': rendererDir,
+        '@': rendererDir
       }
     },
     plugins: [vue(), tailwindcss()]

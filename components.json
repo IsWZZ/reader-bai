@@ -4,7 +4,7 @@
   "typescript": true,
   "tailwind": {
     "config": "",
-    "css": "src/renderer/src/assets/css/index.css",
+    "css": "src/core/renderer/assets/css/index.css",
     "baseColor": "neutral",
     "cssVariables": true,
     "prefix": ""

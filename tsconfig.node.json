@@ -2,19 +2,21 @@
   "extends": "@electron-toolkit/tsconfig/tsconfig.node.json",
   "include": [
     "electron.vite.config.*",
-    "src/modules/translation/main/**/*",
-    "src/modules/translation/preload/**/*",
-    "src/modules/translation/manifest.ts",
-    "src/main/**/*",
-    "src/preload/**/*"
+    "src/core/main/**/*",
+    "src/core/preload/**/*",
+    "src/core/preload/index.d.ts",
+    "src/capabilities/**/shared/**/*",
+    "src/capabilities/**/main/**/*",
+    "src/capabilities/**/preload/**/*",
+    "src/capabilities/*/manifest.ts"
   ],
   "compilerOptions": {
     "composite": true,
     "types": ["electron-vite/node"],
     "baseUrl": ".",
     "paths": {
-      "@main/*": ["src/main/*"],
-      "@modules/*": ["src/modules/*"]
+      "@core/*": ["src/core/*"],
+      "@capabilities/*": ["src/capabilities/*"]
     }
   }
 }

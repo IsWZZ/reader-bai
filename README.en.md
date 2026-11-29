@@ -80,18 +80,18 @@ so the first install takes a while.
 ```text
 reader-bai/
 ├─ src/
-│  ├─ main/            # Electron main process: IPC, persistence, AI gateway
-│  ├─ modules/         # Built-in B-layer modules (translation: own process, module-like)
-│  ├─ preload/         # Minimal window.api bridge and type declarations
-│  └─ renderer/        # Vue 3 renderer: library, reader, translation panel, settings
-├─ tests/              # unit / component / e2e
-├─ docs/               # Architecture, security, PDF, testing
+│  ├─ core/            # Platform: main / preload / renderer (shell, services, slots)
+│  ├─ capabilities/    # Capabilities: library (required), translation (built-in)
+│  └─ ...
+├─ tests/              # Platform core unit / component / e2e tests
+├─ docs/               # Architecture, core/capabilities, security, PDF, testing
 ├─ build/ resources/   # Packaging resources
 └─ out/                # Build output (not committed)
 ```
 
-Each of the three processes has its own conventions file: [main](src/main/CLAUDE.md),
-[preload](src/preload/CLAUDE.md), [renderer](src/renderer/CLAUDE.md).
+Each of the three processes has its own conventions file: [main](src/core/main/CLAUDE.md),
+[preload](src/core/preload/CLAUDE.md), [renderer](src/core/renderer/CLAUDE.md). Capability
+conventions are in [src/capabilities/CLAUDE.md](src/capabilities/CLAUDE.md).
 
 ## Product Direction
 

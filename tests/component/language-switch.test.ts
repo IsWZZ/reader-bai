@@ -1,5 +1,5 @@
 // 外壳会间接 import 阅读器；jsdom 里没有 pdfjs 需要的 Worker
-vi.mock('@renderer/lib/pdf', () => ({
+vi.mock('@capabilities/library/renderer/lib/pdf', () => ({
   pdfjsLib: {},
   readPdfTitle: vi.fn()
 }))

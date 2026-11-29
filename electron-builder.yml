@@ -1,4 +1,4 @@
-appId: com.electron.app
+appId: com.readerbai.app
 productName: reader-bai
 directories:
   buildResources: build

@@ -1,45 +1,75 @@
-import { mount, type VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
-import ActivityBar from '@renderer/components/ActivityBar.vue'
-import { translationView } from '@modules/translation/renderer'
+import { mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { Languages, LibraryBig } from 'lucide-vue-next'
+import ActivityBar from '@renderer/shell/ActivityBar.vue'
+import { useShellStore } from '@renderer/shell/useShell'
+import type { ShellActivity, ShellService } from '@renderer/shell/types'
 
-const mountBar = (
-  isLibraryOpen = false,
-  isTranslationOpen = false,
-  settingsOpen = false
-): VueWrapper =>
-  mount(ActivityBar, {
-    props: { isLibraryOpen, isTranslationOpen, translationView, settingsOpen }
-  })
+const translationActivate = vi.fn((shell: ShellService) => {
+  shell.openView('sidebar.right', 'translation')
+})
+
+const activities: ShellActivity[] = [
+  {
+    id: 'library',
+    labelKey: 'activity.library',
+    icon: LibraryBig,
+    slot: 'sidebar.left',
+    viewId: 'library',
+    activate: (shell) => shell.toggleView('sidebar.left', 'library')
+  },
+  {
+    id: 'translation',
+    labelKey: 'activity.translation',
+    titleKey: 'translation.title',
+    icon: Languages,
+    slot: 'sidebar.right',
+    viewId: 'translation',
+    activate: translationActivate
+  }
+]
+
+const mountBar = (): ReturnType<typeof mount> => mount(ActivityBar, { props: { activities } })
 
 describe('ActivityBar', () => {
-  it('emits toggleLibrary when the library button is clicked', async () => {
-    const wrapper = mountBar(true)
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    translationActivate.mockClear()
+  })
 
-    await wrapper.get('button[aria-label="论文库"]').trigger('click')
+  it('toggles the library view and reflects the open state', async () => {
+    const wrapper = mountBar()
+    const button = wrapper.get('button[aria-label="论文库"]')
+    expect(button.attributes('aria-pressed')).toBe('false')
 
-    expect(wrapper.emitted('toggleLibrary')).toHaveLength(1)
+    await button.trigger('click')
+
+    expect(useShellStore().isViewActive('sidebar.left', 'library')).toBe(true)
     expect(wrapper.get('button[aria-label="论文库"]').attributes('aria-pressed')).toBe('true')
   })
 
-  it('emits toggleTranslation and reflects the open state', async () => {
-    const wrapper = mountBar(false, true)
-
+  it('delegates the translation activity to the capability and reflects the open state', async () => {
+    const wrapper = mountBar()
     const button = wrapper.get('button[aria-label="翻译"]')
-    expect(button.attributes('aria-pressed')).toBe('true')
+    expect(button.attributes('aria-pressed')).toBe('false')
 
     await button.trigger('click')
 
-    expect(wrapper.emitted('toggleTranslation')).toHaveLength(1)
+    expect(translationActivate).toHaveBeenCalledTimes(1)
+    expect(useShellStore().isViewActive('sidebar.right', 'translation')).toBe(true)
+    expect(wrapper.get('button[aria-label="翻译"]').attributes('aria-pressed')).toBe('true')
   })
 
-  it('asks the shell to open settings and reflects the open state', async () => {
-    const wrapper = mountBar(false, false, true)
+  it('opens settings and reflects the open state', async () => {
+    const wrapper = mountBar()
     const button = wrapper.get('button[aria-label="设置"]')
-    expect(button.attributes('aria-pressed')).toBe('true')
+    expect(button.attributes('aria-pressed')).toBe('false')
 
     await button.trigger('click')
 
-    expect(wrapper.emitted('openSettings')).toHaveLength(1)
+    expect(useShellStore().settingsOpen).toBe(true)
+    expect(useShellStore().settingsSection).toBe('basic')
+    expect(wrapper.get('button[aria-label="设置"]').attributes('aria-pressed')).toBe('true')
   })
 })
