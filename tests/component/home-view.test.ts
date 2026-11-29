@@ -14,7 +14,7 @@ import PdfViewer from '@capabilities/library/renderer/components/PdfViewer.vue'
 import PaperInfoPanel from '@capabilities/library/renderer/components/PaperInfoPanel.vue'
 import PaperMetadataDialog from '@capabilities/library/renderer/components/PaperMetadataDialog.vue'
 import PaperTabs from '@capabilities/library/renderer/components/PaperTabs.vue'
-import SettingsDialog from '@renderer/components/SettingsDialog.vue'
+import SettingsDialog from '@renderer/components/settings/SettingsDialog.vue'
 import TranslationPanel from '@capabilities/translation/renderer/components/TranslationPanel.vue'
 import { useShellStore } from '@renderer/shell/useShell'
 import { useSettingsStore } from '@renderer/store/settings'
@@ -130,7 +130,7 @@ describe('Home shell wiring', () => {
 
     onChange?.(true)
     await wrapper.vm.$nextTick()
-    expect(wrapper.classes()).toContain('pt-0')
+    expect(wrapper.classes()).toContain('pt-2')
 
     onChange?.(false)
     await wrapper.vm.$nextTick()
@@ -138,6 +138,12 @@ describe('Home shell wiring', () => {
 
     wrapper.unmount()
     expect(offFullScreen).toHaveBeenCalled()
+  })
+
+  it('keeps uniform outer spacing around the view area', () => {
+    const wrapper = mountShell()
+    expect(wrapper.classes()).toContain('p-2')
+    expect(wrapper.classes().some((name) => name.startsWith('pb-'))).toBe(false)
   })
 
   it('opens AI settings when the library requests configuration', async () => {

@@ -1,7 +1,7 @@
 <template>
   <div
     class="app-drag flex flex-col h-screen bg-background overflow-hidden p-2 gap-1"
-    :class="isFullScreen ? 'pt-0' : 'pt-10'"
+    :class="isFullScreen ? 'pt-2' : 'pt-10'"
   >
     <div class="app-no-drag flex flex-1 overflow-hidden gap-0.5">
       <ActivityBar :activities="allActivities" />
@@ -48,7 +48,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import SettingsDialog from '@renderer/components/SettingsDialog.vue'
+import SettingsDialog from '@renderer/components/settings/SettingsDialog.vue'
 import { t } from '@renderer/lib/i18n'
 import ActivityBar from './ActivityBar.vue'
 import SidebarFrame from './SidebarFrame.vue'
@@ -92,7 +92,7 @@ const rightSidebarMaxWidth = computed(() => {
 })
 
 onMounted(() => {
-  // 全屏时 macOS 会隐藏红绿灯，顶部不再保留标题区留白
+  // 全屏时 macOS 会隐藏红绿灯，顶部只保留和四周一致的小留白
   stopFullScreenListener = window.api?.onFullScreenChange?.((value) => {
     isFullScreen.value = value
   })

@@ -1,7 +1,7 @@
 import { DOMWrapper, flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import SettingsDialog from '@renderer/components/SettingsDialog.vue'
+import SettingsDialog from '@renderer/components/settings/SettingsDialog.vue'
 import { useSettingsStore } from '@renderer/store/settings'
 import type { AiProfile, AppSettings, SettingsPatch } from '@renderer/types'
 

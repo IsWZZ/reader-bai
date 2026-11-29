@@ -17,7 +17,7 @@ src/core/renderer/
   App.vue / main.ts / router/
   views/Home.vue               # AppShell 的薄包装，路由入口
   shell/                       # 外壳：AppShell、ActivityBar、SlotHost、SidebarFrame、槽位/事件
-  components/                  # SettingsDialog 等平台组件；ui/ 为 shadcn-vue 生成代码
+  components/                  # 平台组件；ui/ 为 shadcn-vue 生成代码，settings/ 为设置弹窗与 AI 配置
   store/                       # 平台 store：settings
   lib/                         # ai、i18n
   lib/locales/                 # zh.ts 消息源与 en.ts 译文
@@ -47,8 +47,8 @@ src/core/renderer/
 
 ## 设置界面
 
-- `SettingsDialog.vue` + [store/settings.ts](store/settings.ts)：基础设置（外观、语言、导入解析开关）、存储、AI 配置和卸载分区；默认打开「基础设置」，调用方可用 `initialSection` 指定分区。
-- AI 配置表单位于 [components/AiProfilesSection.vue](components/AiProfilesSection.vue)，管理平台唯一的配置列表和当前模型；书库与翻译都使用这里启用的配置，不提供各自的分区。
+- [components/settings/SettingsDialog.vue](components/settings/SettingsDialog.vue) + [store/settings.ts](store/settings.ts)：基础设置（外观、语言、导入解析开关）、存储、AI 配置和卸载分区；默认打开「基础设置」，调用方可用 `initialSection` 指定分区。
+- AI 配置表单位于 [components/settings/AiProfilesSection.vue](components/settings/AiProfilesSection.vue)，管理平台唯一的配置列表和当前模型；书库与翻译都使用这里启用的配置，不提供各自的分区。
 - 设置弹窗的打开状态和分区由 `useShellStore` 持有；活动栏只调用 `shell.openSettings(...)`。
 - 没有可用 AI 配置时，翻译能力的活动按钮和书库的「AI 解析」会直接打开 AI 分区，不打开无法工作的面板，也不发起解析。
 - 「存储」分区上方管理论文库目录，下方通过 `window.api.clearCache()` 清理 Electron 的 HTTP、代码和 DNS 缓存；只展示成功/失败状态，不要在渲染进程推断文件系统缓存。

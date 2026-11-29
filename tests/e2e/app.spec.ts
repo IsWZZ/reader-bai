@@ -45,7 +45,7 @@ test('removes the title bar strip when the window enters fullscreen', async () =
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0].webContents.send('window:fullscreen-changed', true)
     })
-    await expect(root).toHaveClass(/pt-0/, { timeout: 5_000 })
+    await expect(root).toHaveClass(/pt-2/, { timeout: 5_000 })
     await app.evaluate(({ BrowserWindow }) => {
       BrowserWindow.getAllWindows()[0].webContents.send('window:fullscreen-changed', false)
     })
@@ -57,7 +57,7 @@ test('removes the title bar strip when the window enters fullscreen', async () =
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setFullScreen(true)
   })
-  await expect(root).toHaveClass(/pt-0/, { timeout: 15_000 })
+  await expect(root).toHaveClass(/pt-2/, { timeout: 15_000 })
 
   await app.evaluate(({ BrowserWindow }) => {
     BrowserWindow.getAllWindows()[0].setFullScreen(false)
