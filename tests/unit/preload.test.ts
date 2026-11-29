@@ -61,6 +61,7 @@ describe('preload bridge', () => {
         'renamePaper',
         'renameSpace',
         'setPaperFavorite',
+        'setPaperTags',
         'translate',
         'uninstallApp',
         'updatePaperMetadata',
@@ -111,6 +112,12 @@ describe('preload bridge', () => {
 
     await api.setPaperFavorite('p1', true)
     expect(electron.invoke).toHaveBeenLastCalledWith('library:setFavorite', 'p1', true)
+
+    await api.setPaperTags('p1', ['NLP', 'Survey'])
+    expect(electron.invoke).toHaveBeenLastCalledWith('library:setPaperTags', 'p1', [
+      'NLP',
+      'Survey'
+    ])
 
     await api.analyzePaper('p1', { useWeb: false })
     expect(electron.invoke).toHaveBeenLastCalledWith('library:analyzePaper', 'p1', {

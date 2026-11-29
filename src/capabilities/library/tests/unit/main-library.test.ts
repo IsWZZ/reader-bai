@@ -9,6 +9,7 @@ import {
   fileStem,
   isInsideDirectory,
   normalizeLibrary,
+  normalizeTags,
   type LibraryState
 } from '../../main/store'
 
@@ -75,6 +76,22 @@ describe('normalizeLibrary', () => {
     expect(state.papers.map((paper) => paper.favorite)).toEqual([true, undefined, undefined])
   })
 
+  it('normalizes paper tags and drops invalid values', () => {
+    const state = normalizeLibrary({
+      papers: [
+        { path: '/papers/tagged.pdf', tags: [' NLP ', 'nlp', 'Survey', '', 42] },
+        { path: '/papers/untagged.pdf', tags: [] },
+        { path: '/papers/broken.pdf', tags: 'nlp' }
+      ]
+    })
+
+    expect(state.papers.map((paper) => paper.tags)).toEqual([
+      ['NLP', 'Survey'],
+      undefined,
+      undefined
+    ])
+  })
+
   it('keeps spaces and moves papers of unknown spaces to uncategorized', () => {
     const state = normalizeLibrary({
       spaces: [
@@ -135,6 +152,23 @@ describe('normalizeLibrary', () => {
     })
     expect(state.papers[1].metadata).toBeUndefined()
     expect(state.papers[2].metadata).toBeUndefined()
+  })
+})
+
+describe('normalizeTags', () => {
+  it('trims, dedupes case-insensitively and limits length and count', () => {
+    const long = 'x'.repeat(40)
+    const extra = Array.from({ length: 30 }, (_, index) => `tag-${index}`)
+    const tags = normalizeTags(['  NLP  ', 'nlp', long, 'Vision', ...extra])
+
+    expect(tags.slice(0, 3)).toEqual(['NLP', 'x'.repeat(30), 'Vision'])
+    expect(tags).toHaveLength(20)
+    expect(new Set(tags.map((tag) => tag.toLowerCase())).size).toBe(tags.length)
+  })
+
+  it('returns an empty list for non-array input', () => {
+    expect(normalizeTags('nlp')).toEqual([])
+    expect(normalizeTags(null)).toEqual([])
   })
 })
 

@@ -59,6 +59,8 @@ export interface Paper {
   createdAt: number
   /** 是否收藏；收藏的论文在所属空间内置顶 */
   favorite?: boolean
+  /** 用户为论文添加的标签，用于检索 */
+  tags?: string[]
   /** AI / Crossref 解析出的书目信息 */
   metadata?: PaperMetadata
 }

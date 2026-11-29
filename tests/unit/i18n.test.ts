@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   availableLocales,
+  createTranslator,
   DEFAULT_LOCALE,
   locale,
   normalizeLocale,
@@ -71,11 +72,21 @@ describe('i18n', () => {
   })
 
   it('interpolates placeholders and leaves unknown names intact', () => {
+    const translate = createTranslator({
+      zh: { greeting: '你好，{name}' },
+      en: { greeting: 'Hello, {name}' }
+    })
     setLocale('en')
 
-    expect(t('library.importTo', { name: 'Papers' })).toContain('Papers')
-    expect(t('translation.error.tooLong', { max: 4000 })).toContain('4000')
+    expect(translate('greeting', { name: 'Ada' })).toBe('Hello, Ada')
     // 参数缺失时保留占位符，避免显示 undefined
-    expect(t('library.importTo')).toContain('{name}')
+    expect(translate('greeting')).toContain('{name}')
+  })
+
+  it('falls back to the default locale when a translator lacks the current language', () => {
+    const translate = createTranslator({ zh: { greeting: '你好' } })
+    setLocale('en')
+
+    expect(translate('greeting')).toBe('你好')
   })
 })

@@ -43,12 +43,19 @@ describe('renderer contributions', () => {
   it('exposes a view component and activity target for every registration', () => {
     for (const view of allViews) {
       expect(view.component).toBeTruthy()
-      expect(view.labelKey).toBeTruthy()
+      expect(view.label()).toBeTruthy()
+      expect(view.title()).toBeTruthy()
     }
     for (const activity of allActivities) {
       expect(activity.icon).toBeTruthy()
       expect(activity.slot).toBeTruthy()
       expect(activity.viewId).toBeTruthy()
+      expect(activity.label()).toBeTruthy()
     }
+  })
+
+  it('lets capabilities resolve their own labels in the current language', () => {
+    expect(findView('sidebar.left', 'library')?.title()).toBe('论文库')
+    expect(allActivities.find((activity) => activity.id === 'translation')?.label()).toBe('翻译')
   })
 })

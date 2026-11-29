@@ -181,6 +181,40 @@ describe('library:setFavorite', () => {
   })
 })
 
+type SetPaperTagsHandler = (event: unknown, id: unknown, tags: unknown) => Promise<PaperInfo>
+
+const setPaperTagsHandler = (): SetPaperTagsHandler =>
+  hoisted.handlers.get('library:setPaperTags') as SetPaperTagsHandler
+
+describe('library:setPaperTags', () => {
+  const register = (papers: PaperInfo[]): FakeLibrary => {
+    const library = createLibrary(papers)
+    const annotations = createAnnotations({})
+    registerLibraryIpc(library.store, annotations.store, settings)
+    return library
+  }
+
+  it('saves cleaned tags and clears them with an empty list', async () => {
+    const library = register([paper])
+
+    const tagged = await setPaperTagsHandler()({}, 'paper-1', [' NLP ', 'nlp', 'Survey'])
+    expect(tagged.tags).toEqual(['NLP', 'Survey'])
+    expect(library.snapshot().papers[0].tags).toEqual(['NLP', 'Survey'])
+
+    const cleared = await setPaperTagsHandler()({}, 'paper-1', [])
+    expect(cleared.tags).toBeUndefined()
+    expect(library.snapshot().papers[0].tags).toBeUndefined()
+  })
+
+  it('rejects non-array values, invalid ids and missing papers', async () => {
+    register([paper])
+
+    await expect(setPaperTagsHandler()({}, 'paper-1', 'nlp')).rejects.toThrow('标签列表无效')
+    await expect(setPaperTagsHandler()({}, 42, [])).rejects.toThrow('论文不存在')
+    await expect(setPaperTagsHandler()({}, 'missing', [])).rejects.toThrow('论文不存在')
+  })
+})
+
 const metadata: PaperMetadata = {
   title: 'Attention Is All You Need',
   authors: ['Ashish Vaswani'],

@@ -12,8 +12,8 @@ const DemoView = defineComponent({
 const createView = (overrides: Partial<ShellView> = {}): ShellView => ({
   id: 'demo',
   slot: 'main',
-  labelKey: 'library.title',
-  titleKey: 'library.title',
+  label: () => '论文库',
+  title: () => '论文库',
   component: DemoView,
   ...overrides
 })

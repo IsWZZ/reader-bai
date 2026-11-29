@@ -1,5 +1,6 @@
 import { FileText, LibraryBig } from 'lucide-vue-next'
 import type { CapabilityRenderer, ShellActivity, ShellView } from '@renderer/shell/types'
+import { t } from './lib/i18n'
 import LibrarySidebarView from './views/LibrarySidebarView.vue'
 import PaperInfoActions from './views/PaperInfoActions.vue'
 import PaperInfoView from './views/PaperInfoView.vue'
@@ -9,8 +10,8 @@ const views: ShellView[] = [
   {
     id: 'library',
     slot: 'sidebar.left',
-    labelKey: 'library.title',
-    titleKey: 'library.title',
+    label: () => t('library.title'),
+    title: () => t('library.title'),
     icon: LibraryBig,
     component: LibrarySidebarView,
     defaultOpen: true,
@@ -19,17 +20,17 @@ const views: ShellView[] = [
   {
     id: 'reader',
     slot: 'main',
-    labelKey: 'library.title',
-    titleKey: 'library.title',
+    label: () => t('library.title'),
+    title: () => t('library.title'),
     component: ReaderView,
     order: 10
   },
   {
     id: 'paper-info',
     slot: 'sidebar.right',
-    labelKey: 'paperInfo.title',
-    titleKey: 'paperInfo.title',
-    closeLabelKey: 'common.close',
+    label: () => t('paperInfo.title'),
+    title: () => t('paperInfo.title'),
+    closeLabel: () => t('common.close'),
     icon: FileText,
     actions: PaperInfoActions,
     component: PaperInfoView,
@@ -40,7 +41,7 @@ const views: ShellView[] = [
 const activities: ShellActivity[] = [
   {
     id: 'library',
-    labelKey: 'activity.library',
+    label: () => t('activity.library'),
     icon: LibraryBig,
     slot: 'sidebar.left',
     viewId: 'library',

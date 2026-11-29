@@ -25,6 +25,7 @@ src/capabilities/<id>/
 │  ├─ index.ts        # CapabilityRenderer：views / activities / install
 │  ├─ views/          # 注册到外壳槽位的视图
 │  ├─ components/     # 能力内部组件
+│  ├─ lib/            # 能力 i18n（t）与 locales/{zh,en}.ts
 │  └─ store/
 └─ tests/             # unit / component / e2e，目录层级与顶层 tests 一致
 ```
@@ -45,12 +46,13 @@ src/capabilities/<id>/
 
 ## 渲染入口
 
-- 导出 `CapabilityRenderer`：`views` 声明槽位、文案键、图标、组件；`activities` 声明活动栏入口和点击行为；`install(shell)` 订阅外壳事件并返回清理函数。
+- 导出 `CapabilityRenderer`：`views` 声明槽位、文案函数、图标、组件；`activities` 声明活动栏入口和点击行为；`install(shell)` 订阅外壳事件并返回清理函数。
 - 能力需要调用模型时，通过注入的 `AiRequester` 发起：`chat({ messages })` 使用平台设置里当前启用的模型，`profileId` 只在界面让用户切换多条配置时才传；`resolveProfile()` 用来预检是否已有可用配置。能力不自己读设置、不解密 Key，也不提供自己的模型配置入口。
 - 没有可用 AI 配置时，能力应调用 `shell.openSettings('ai')` 把用户带回平台的「AI 服务」分区。
 - 视图组件只通过 `useShellService()` 开关视图/设置，不直接操作外壳 store。
 - 领域状态放在能力自己的 Pinia store；不要读写别的能力的 store。
-- 视图文案仍走平台的 `t(key)`，键名按能力命名空间（如 `library.*`、`translation.*`）。
+- 能力自带文案：语言包放在 `renderer/lib/locales/{zh,en}.ts`，在 `renderer/lib/i18n.ts` 里用平台的 `createTranslator` 组装自己的 `t`；平台公共键（`common.*` 等）会自动合并，但不要把能力键写进 core 的语言包。
+- 外壳贡献用 `label: () => t('activity.xxx')`、`title: () => t(...)`、`closeLabel: () => t(...)` 提供函数，由能力自己解析当前语言。
 
 ## 测试
 

@@ -5,6 +5,7 @@ import {
   copyIntoLibraryDirectory,
   createLibraryId,
   fileStem,
+  normalizeTags,
   type LibraryStore,
   type PaperInfo,
   type PaperTitleSource
@@ -108,6 +109,23 @@ export const registerLibraryIpc = (
       if (!paper) throw new Error('论文不存在')
       paper.favorite = favorite
       return state
+    })
+  })
+
+  // 保存论文标签；空数组表示清空，主进程负责清洗和限制数量
+  ipcMain.handle('library:setPaperTags', async (_event, id: unknown, tags: unknown) => {
+    const paperId = readPaperId(id)
+    if (!Array.isArray(tags)) throw new Error('标签列表无效')
+    const normalized = normalizeTags(tags)
+    return library.mutate((state) => {
+      const paper = state.papers.find((item) => item.id === paperId)
+      if (!paper) throw new Error('论文不存在')
+      if (normalized.length > 0) {
+        paper.tags = normalized
+      } else {
+        delete paper.tags
+      }
+      return { ...paper }
     })
   })
 

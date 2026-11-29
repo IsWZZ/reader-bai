@@ -91,7 +91,7 @@ import {
 } from '@renderer/components/ui/select'
 import { Skeleton } from '@renderer/components/ui/skeleton'
 import { useSettingsStore } from '@renderer/store/settings'
-import { t } from '@renderer/lib/i18n'
+import { t } from '../lib/i18n'
 import { useTranslationStore } from '../store/translation'
 
 const store = useTranslationStore()

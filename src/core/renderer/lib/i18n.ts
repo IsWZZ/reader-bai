@@ -1,12 +1,12 @@
 import { readonly, ref, type Ref } from 'vue'
 import { en } from './locales/en'
 import { zh } from './locales/zh'
-import type { LocaleDefinition, MessageKey } from './locales/types'
+import type { LocaleDefinition } from './locales/types'
 
 export type { MessageKey } from './locales/types'
 
 /**
- * 语言注册表：增加语言时只需要新增一个 locale 文件并在这里追加一项。
+ * 平台语言注册表：新增语言时在这里追加一项，能力再按需补自己的领域语言包。
  * 语言标签使用 BCP 47 风格（en、zh-Hans、pt-BR 等），设置文件只保存这个字符串。
  */
 const LOCALES: LocaleDefinition[] = [
@@ -64,12 +64,24 @@ const interpolate = (template: string, params?: Record<string, string | number>)
   )
 }
 
-/** 读取当前语言的消息；缺失时回退到中文，再回退到键名 */
-export const t = (key: MessageKey, params?: Record<string, string | number>): string => {
-  const current = definitions.get(localeRef.value)
-  const template = current?.messages[key] ?? zh[key] ?? key
-  return interpolate(template, params)
+export type TranslateParams = Record<string, string | number>
+
+/**
+ * 用一组语言包创建 t()：读取平台当前语言，缺失时回退到默认语言，再回退到键名。
+ * 能力在自己的 renderer/lib/i18n.ts 里用它组装领域文案，共享同一切换状态。
+ */
+export const createTranslator = <K extends string>(
+  messages: Record<string, Record<K, string>>
+): ((key: K, params?: TranslateParams) => string) => {
+  return (key, params) => {
+    const current = messages[localeRef.value] ?? messages[DEFAULT_LOCALE]
+    const template = current?.[key] ?? messages[DEFAULT_LOCALE]?.[key] ?? key
+    return interpolate(template, params)
+  }
 }
+
+/** 平台自身的文案；能力文案由各自的语言包提供 */
+export const t = createTranslator({ zh, en })
 
 /**
  * 切换界面语言并同步 <html lang>。

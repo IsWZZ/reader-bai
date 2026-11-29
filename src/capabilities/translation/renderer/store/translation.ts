@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, onScopeDispose, ref } from 'vue'
 import type { TranslationChunk } from '@renderer/types'
-import { t } from '@renderer/lib/i18n'
+import { t } from '../lib/i18n'
 import { useSettingsStore } from '@renderer/store/settings'
 import { cleanError, createId } from '../lib/translation'
 

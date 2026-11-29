@@ -41,8 +41,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Badge } from '@renderer/components/ui/badge'
-import { t } from '@renderer/lib/i18n'
-import type { MessageKey } from '@renderer/lib/locales/types'
+import { t, type MessageKey } from '../lib/i18n'
 import type { PaperMetadata, PaperMetadataSource } from '@renderer/types'
 
 const props = defineProps<{ metadata: PaperMetadata }>()

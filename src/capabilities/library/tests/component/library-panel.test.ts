@@ -19,6 +19,7 @@ const renamePaper =
   vi.fn<(id: string, title: string, source: 'metadata' | 'user') => Promise<LibraryData>>()
 const movePaper = vi.fn<(id: string, spaceId: string | null) => Promise<LibraryData>>()
 const setPaperFavorite = vi.fn<(id: string, favorite: boolean) => Promise<LibraryData>>()
+const setPaperTags = vi.fn<(id: string, tags: string[]) => Promise<Paper>>()
 const removePaper = vi.fn<(id: string) => Promise<LibraryData>>()
 const importPaper = vi.fn<(spaceId?: string | null) => Promise<Paper | null>>()
 const analyzePaper = vi.fn<(id: string) => Promise<Paper>>()
@@ -82,6 +83,7 @@ const installApi = (): void => {
     renamePaper,
     movePaper,
     setPaperFavorite,
+    setPaperTags,
     removePaper,
     importPaper,
     analyzePaper,
@@ -118,6 +120,7 @@ describe('LibraryPanel', () => {
     renamePaper.mockReset()
     movePaper.mockReset()
     setPaperFavorite.mockReset()
+    setPaperTags.mockReset()
     removePaper.mockReset()
     importPaper.mockReset()
     analyzePaper.mockReset()
@@ -202,6 +205,146 @@ describe('LibraryPanel', () => {
     expect(wrapper.text()).toContain('Paper A')
     expect(wrapper.text()).toContain('Paper B')
     expect(wrapper.find('button[aria-label="机器学习 操作"]').exists()).toBe(true)
+  })
+
+  it('renders a search box in the header', async () => {
+    const wrapper = mountPanel()
+    await flushPromises()
+
+    const input = wrapper.get('input[aria-label="搜索标题、作者、关键词"]')
+    expect(input.attributes('placeholder')).toBe('搜索标题、作者、关键词')
+  })
+
+  it('filters papers by title and metadata and hides empty spaces', async () => {
+    listPapers.mockResolvedValue({
+      spaces: [SPACE],
+      papers: [
+        paper({ id: 'paper-1', title: 'Paper A', spaceId: SPACE.id }),
+        paper({ id: 'paper-2', title: 'Paper B', metadata: METADATA })
+      ]
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('input[aria-label="搜索标题、作者、关键词"]').setValue('vaswani')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Paper B')
+    expect(wrapper.text()).not.toContain('Paper A')
+    // 没有命中论文的空间整组隐藏
+    expect(wrapper.text()).not.toContain('机器学习')
+  })
+
+  it('matches multiple terms case-insensitively across metadata', async () => {
+    listPapers.mockResolvedValue({
+      spaces: [],
+      papers: [
+        paper({ id: 'paper-1', title: 'Unrelated', metadata: METADATA }),
+        paper({ id: 'paper-2', title: 'Transformer Study' })
+      ]
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    // 关键词分别命中论文信息里的标题和会议，顺序无关
+    await wrapper
+      .get('input[aria-label="搜索标题、作者、关键词"]')
+      .setValue('  ATTENTION   neurips ')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Unrelated')
+    expect(wrapper.text()).not.toContain('Transformer Study')
+  })
+
+  it('matches a single-letter query', async () => {
+    listPapers.mockResolvedValue({
+      spaces: [],
+      papers: [paper({ id: 'paper-1', title: 'Alpha' }), paper({ id: 'paper-2', title: 'Beta' })]
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('input[aria-label="搜索标题、作者、关键词"]').setValue('l')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Alpha')
+    expect(wrapper.text()).not.toContain('Beta')
+  })
+
+  it('shows the no-results state when nothing matches', async () => {
+    listPapers.mockResolvedValue({
+      spaces: [],
+      papers: [paper({ id: 'paper-1', title: 'Paper A' })]
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('input[aria-label="搜索标题、作者、关键词"]').setValue('zzz')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('没有匹配「zzz」的论文')
+  })
+
+  it('clears the search from the clear button and Escape', async () => {
+    listPapers.mockResolvedValue({
+      spaces: [],
+      papers: [paper({ id: 'paper-1', title: 'Alpha' }), paper({ id: 'paper-2', title: 'Beta' })]
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    const input = wrapper.get('input[aria-label="搜索标题、作者、关键词"]')
+
+    await input.setValue('Alpha')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Beta')
+
+    await wrapper.get('button[aria-label="清除检索"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Beta')
+    expect(wrapper.find('button[aria-label="清除检索"]').exists()).toBe(false)
+
+    await input.setValue('Alpha')
+    await flushPromises()
+    await input.trigger('keydown.esc')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Beta')
+  })
+
+  it('selects existing library tags from the tags dialog', async () => {
+    const target = paper({ id: 'paper-1', title: 'Paper A' })
+    const other = paper({ id: 'paper-2', title: 'Paper B', tags: ['Vision'] })
+    listPapers.mockResolvedValue({ spaces: [], papers: [target, other] })
+    setPaperTags.mockResolvedValue({ ...target, tags: ['Vision'] })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('button[aria-label="Paper A 操作"]').trigger('click')
+    await flushPromises()
+    const menuItem = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (element) => element.textContent?.includes('标签…')
+    )
+    if (!menuItem) throw new Error('tags menu item not found')
+    menuItem.click()
+    await flushPromises()
+
+    const tagButton = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => (button.textContent ?? '').trim() === 'Vision'
+    )
+    if (!tagButton) throw new Error('existing tag not found')
+    tagButton.click()
+    await flushPromises()
+
+    const save = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => (button.textContent ?? '').trim() === '保存'
+    )
+    if (!save) throw new Error('save button not found')
+    save.click()
+    await flushPromises()
+
+    expect(setPaperTags).toHaveBeenCalledWith('paper-1', ['Vision'])
+    expect(wrapper.text()).toContain('Vision')
+    wrapper.unmount()
   })
 
   it('puts favorite papers on top of their space', async () => {
@@ -421,17 +564,111 @@ describe('LibraryPanel', () => {
     expect(analyzePaper).not.toHaveBeenCalled()
   })
 
-  it('shows authors and venue from parsed metadata', async () => {
+  it('shows paper tags instead of author metadata and hides the subtitle without tags', async () => {
     listPapers.mockResolvedValue({
       spaces: [],
-      papers: [paper({ id: 'paper-1', title: 'Attention', metadata: METADATA })]
+      papers: [
+        paper({ id: 'paper-1', title: 'Attention', metadata: METADATA, tags: ['NLP', 'Survey'] }),
+        paper({ id: 'paper-2', title: 'Untagged', metadata: METADATA })
+      ]
     })
 
     const wrapper = mountPanel()
     await flushPromises()
 
-    expect(wrapper.text()).toContain('Ashish Vaswani, Noam Shazeer')
-    expect(wrapper.text()).toContain('NeurIPS · 2017')
+    // 书目信息不再出现在列表行内，只显示标签
+    expect(wrapper.text()).not.toContain('Ashish Vaswani, Noam Shazeer')
+    expect(wrapper.text()).not.toContain('NeurIPS · 2017')
+    expect(wrapper.text()).toContain('NLP')
+    expect(wrapper.text()).toContain('Survey')
+
+    const untagged = wrapper
+      .findAll('[data-slot="sidebar-menu-button"]')
+      .find((button) => button.text().includes('Untagged'))
+    expect(untagged?.text().trim()).toBe('Untagged')
+  })
+
+  it('searches papers by tag', async () => {
+    listPapers.mockResolvedValue({
+      spaces: [],
+      papers: [
+        paper({ id: 'paper-1', title: 'Alpha', tags: ['NLP'] }),
+        paper({ id: 'paper-2', title: 'Beta', tags: ['Vision'] })
+      ]
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('input[aria-label="搜索标题、作者、关键词"]').setValue('vis')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Beta')
+    expect(wrapper.text()).not.toContain('Alpha')
+  })
+
+  it('filters by a tag when the tag in the row is clicked', async () => {
+    listPapers.mockResolvedValue({
+      spaces: [],
+      papers: [
+        paper({ id: 'paper-1', title: 'Alpha', tags: ['NLP'] }),
+        paper({ id: 'paper-2', title: 'Beta', tags: ['Vision'] })
+      ]
+    })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    const tag = wrapper
+      .findAll('span')
+      .find(
+        (element) => element.text() === 'Vision' && element.classes().includes('cursor-pointer')
+      )
+    if (!tag) throw new Error('tag not found')
+    await tag.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('input[aria-label="搜索标题、作者、关键词"]').element).toHaveProperty(
+      'value',
+      'Vision'
+    )
+    expect(wrapper.text()).toContain('Beta')
+    expect(wrapper.text()).not.toContain('Alpha')
+  })
+
+  it('edits tags from the paper context menu', async () => {
+    const target = paper({ id: 'paper-1', title: 'Attention' })
+    listPapers.mockResolvedValue({ spaces: [], papers: [target] })
+    setPaperTags.mockResolvedValue({ ...target, tags: ['NLP'] })
+
+    const wrapper = mountPanel()
+    await flushPromises()
+    await wrapper.get('button[aria-label="Attention 操作"]').trigger('click')
+    await flushPromises()
+
+    const menuItem = [...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
+      (element) => element.textContent?.includes('标签…')
+    )
+    if (!menuItem) throw new Error('tags menu item not found')
+    menuItem.click()
+    await flushPromises()
+
+    const input = document.body.querySelector<HTMLInputElement>('#paper-tags-input')
+    if (!input) throw new Error('tags input not found')
+    input.value = 'NLP'
+    input.dispatchEvent(new Event('input'))
+    await flushPromises()
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await flushPromises()
+
+    const save = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find(
+      (button) => (button.textContent ?? '').trim() === '保存'
+    )
+    if (!save) throw new Error('save button not found')
+    save.click()
+    await flushPromises()
+
+    expect(setPaperTags).toHaveBeenCalledWith('paper-1', ['NLP'])
+    expect(wrapper.text()).toContain('NLP')
+    wrapper.unmount()
   })
 
   it('analyzes an imported paper when AI is configured', async () => {
@@ -453,7 +690,6 @@ describe('LibraryPanel', () => {
 
     expect(analyzePaper).toHaveBeenCalledWith('paper-9')
     expect(wrapper.text()).toContain('Attention Is All You Need')
-    expect(wrapper.text()).toContain('NeurIPS · 2017')
   })
 
   it('does not analyze automatically when the setting is off', async () => {

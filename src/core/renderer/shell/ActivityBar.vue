@@ -8,7 +8,7 @@
           <Button
             variant="ghost"
             size="icon-sm"
-            :aria-label="t(item.labelKey)"
+            :aria-label="item.label()"
             :aria-pressed="shell.isViewActive(item.slot, item.viewId)"
             :class="[
               'rounded-lg transition-colors',
@@ -19,7 +19,7 @@
             <component :is="item.icon" class="size-5" />
           </Button>
         </TooltipTrigger>
-        <TooltipContent side="right">{{ t(item.titleKey ?? item.labelKey) }}</TooltipContent>
+        <TooltipContent side="right">{{ (item.title ?? item.label)() }}</TooltipContent>
       </Tooltip>
 
       <div class="flex-1" />

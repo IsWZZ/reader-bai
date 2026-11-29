@@ -20,7 +20,7 @@ src/core/renderer/
   components/                  # 平台组件；ui/ 为 shadcn-vue 生成代码，settings/ 为设置弹窗与 AI 配置
   store/                       # 平台 store：settings
   lib/                         # ai、i18n
-  lib/locales/                 # zh.ts 消息源与 en.ts 译文
+  lib/locales/                 # 平台文案的 zh.ts 消息源与 en.ts 译文
   types.ts
   assets/css/                  # reset.css 设计 token、index.css、common.css
 ```
@@ -72,12 +72,14 @@ src/core/renderer/
 
 ## 国际化
 
-- 所有用户可见文本走 [lib/i18n.ts](lib/i18n.ts) 的 `t(key, params)`；不要在组件、store 或 lib 里硬编码中文/英文界面文案。
-- 消息键的唯一来源是 [locales/zh.ts](lib/locales/zh.ts)，`MessageKey` 由它推导；每个语言包用 `satisfies LocaleMessages` 保证键齐全。
-- 当前支持 `zh`、`en`，注册表在 `i18n.ts` 的 `LOCALES`。默认语言是 `zh`；`normalizeLocale` 先精确匹配，再退到基础语言（`en-US` → `en`），最后回退默认语言。
+- core 只维护平台文案（`common.*`、`settings.*`、`activity.settings`）；书库、翻译等领域文案放在各能力自己的 `renderer/lib/locales/`，不要再加到这里。
+- 平台文案走 [lib/i18n.ts](lib/i18n.ts) 的 `t(key, params)`；能力在自己的 `renderer/lib/i18n.ts` 里用 `createTranslator(messages)` 组装领域文案和平台公共键，共享同一切换状态。
+- 消息键来源：core 是 [locales/zh.ts](lib/locales/zh.ts)，`MessageKey` 由它推导；能力在 `renderer/lib/locales/zh.ts` 定义自己的键类型。每份 `en.ts` 用 `satisfies` 保证键集合完整。
+- 当前支持 `zh`、`en`，平台注册表在 `i18n.ts` 的 `LOCALES`。默认语言是 `zh`；`normalizeLocale` 先精确匹配，再退到基础语言（`en-US` → `en`），最后回退默认语言。
 - 切换语言通过 `settingsStore.setLanguage(code)`：`setLocale` 立即生效并同步 `<html lang>`，持久化失败时回滚。
 - 当前语言状态的 ref 挂在 `globalThis` 的 symbol 键下，而不是模块作用域：Vite HMR 重新实例化模块时，设置 store 的旧闭包和热更新后的组件必须读写同一个 ref。
-- 增加新语言：新增 `locales/<code>.ts`（实现全部 `MessageKey`）→ 在 `LOCALES` 追加 `{ code, label, messages }`。主进程不需要改。
+- 增加新语言：core 新增 `locales/<code>.ts` 并注册到 `LOCALES`，每个能力再补自己的 `renderer/lib/locales/<code>.ts`。主进程不需要改。
+- 外壳贡献里的视图/活动文案用 `label: () => t(...)`、`title: () => t(...)` 交给能力解析，core 不持有能力文案键。
 - 插值使用 `{name}` 占位符，参数放第二个对象；缺失参数会保留占位符，便于发现漏传。
 
 ## 测试

@@ -14,7 +14,7 @@
 import { computed } from 'vue'
 import { Pencil } from 'lucide-vue-next'
 import { Button } from '@renderer/components/ui/button'
-import { t } from '@renderer/lib/i18n'
+import { t } from '../lib/i18n'
 import { useReadingStore } from '../store/reading'
 import { useLibraryUiStore } from '../store/ui'
 

@@ -28,10 +28,10 @@
         <SidebarFrame
           :width="shell.rightWidth"
           :max-width="rightSidebarMaxWidth"
-          :label="t(rightView.labelKey)"
-          :title="t(rightView.titleKey)"
+          :label="rightView.label()"
+          :title="rightView.title()"
           :icon="rightView.icon"
-          :close-label="rightView.closeLabelKey ? t(rightView.closeLabelKey) : undefined"
+          :close-label="rightView.closeLabel?.()"
           @close="shell.closeView('sidebar.right')"
         >
           <template #actions>
@@ -49,7 +49,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import SettingsDialog from '@renderer/components/settings/SettingsDialog.vue'
-import { t } from '@renderer/lib/i18n'
 import ActivityBar from './ActivityBar.vue'
 import SidebarFrame from './SidebarFrame.vue'
 import SlotHost from './SlotHost.vue'

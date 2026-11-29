@@ -18,6 +18,7 @@ interface StoredPaper {
   spaceId: string | null
   titleSource: string
   favorite?: boolean
+  tags?: string[]
 }
 
 interface StoredLibrary {
@@ -31,6 +32,7 @@ interface TestApi {
   renamePaper: (id: string, title: string, source?: 'metadata' | 'user') => Promise<unknown>
   movePaper: (id: string, spaceId: string | null) => Promise<unknown>
   setPaperFavorite: (id: string, favorite: unknown) => Promise<unknown>
+  setPaperTags: (id: string, tags: unknown) => Promise<unknown>
   removePaper: (id: string) => Promise<unknown>
   readPaper: (path: string) => Promise<unknown>
   listAnnotations: (path: string) => Promise<unknown>
@@ -69,6 +71,8 @@ const collectApiFailures = (page: Page): Promise<string[]> =>
       () => api.movePaper('paper-1', 'missing-space'),
       () => api.setPaperFavorite('paper-1', 'yes'),
       () => api.setPaperFavorite('missing-paper', true),
+      () => api.setPaperTags('paper-1', 'nlp'),
+      () => api.setPaperTags('missing-paper', []),
       () => api.readPaper('/tmp/not-in-library.pdf'),
       () =>
         api.addAnnotation('/tmp/not-in-library.pdf', {
@@ -191,6 +195,60 @@ test('pins favorite papers to the top of their space and persists it', async () 
   await relaunched.app.close()
 })
 
+test('edits paper tags and filters the library by tag', async () => {
+  const firstPath = await createPaperPdf('first.pdf')
+  const secondPath = await createPaperPdf('second.pdf')
+  await seedLibrary(userDataDir, {
+    papers: [
+      { id: 'paper-1', title: 'Paper A', path: firstPath, titleSource: 'user', tags: ['NLP'] },
+      { id: 'paper-2', title: 'Paper B', path: secondPath, titleSource: 'user', tags: ['Vision'] }
+    ]
+  })
+
+  const reader = await launchReader(userDataDir)
+  const search = reader.page.getByRole('textbox', { name: '搜索标题、作者、关键词' })
+
+  // 点击行内标签直接把标签填进检索框
+  await reader.page.getByText('Vision', { exact: true }).click()
+  await expect(search).toHaveValue('Vision')
+  await expect(reader.page.getByText('Paper B', { exact: true })).toBeVisible()
+  await expect(reader.page.getByText('Paper A', { exact: true })).toHaveCount(0)
+
+  await reader.page.getByRole('button', { name: '清除检索' }).click()
+  await expect(reader.page.getByText('Paper A', { exact: true })).toBeVisible()
+
+  // 右键菜单的「标签…」打开弹窗，添加后保存
+  await reader.page.getByText('Paper A', { exact: true }).hover()
+  await reader.page.getByRole('button', { name: 'Paper A 操作' }).click()
+  await reader.page.getByRole('menuitem', { name: '标签…' }).click()
+  const dialog = reader.page.getByRole('dialog')
+  // 已有标签可以直接勾选，也能再输入一个新标签
+  await dialog.getByRole('button', { name: 'Vision', exact: true }).click()
+  const tagInput = dialog.getByRole('textbox', { name: '添加标签' })
+  await tagInput.fill('Survey')
+  await tagInput.press('Enter')
+  await dialog.getByRole('button', { name: '保存', exact: true }).click()
+
+  await expect
+    .poll(async () => (await readLibrary())?.papers[0]?.tags)
+    .toEqual(['NLP', 'Vision', 'Survey'])
+  await expect(reader.page.getByRole('dialog')).toBeHidden()
+  const paperRow = reader.page
+    .locator('[data-slot="sidebar-menu-button"]')
+    .filter({ hasText: 'Paper A' })
+  await expect(paperRow.getByText('Survey', { exact: true })).toBeVisible()
+
+  await reader.app.close()
+
+  // 重启后标签仍然显示
+  const relaunched = await launchReader(userDataDir)
+  const restoredRow = relaunched.page
+    .locator('[data-slot="sidebar-menu-button"]')
+    .filter({ hasText: 'Paper A' })
+  await expect(restoredRow.getByText('Survey', { exact: true })).toBeVisible()
+  await relaunched.app.close()
+})
+
 test('renames a space from the context menu', async () => {
   await seedLibrary(userDataDir, {
     spaces: [{ id: 'space-1', name: '机器学习' }],
@@ -293,6 +351,8 @@ test('rejects invalid library operations', async () => {
     missingMove,
     invalidFavorite,
     missingFavorite,
+    invalidTags,
+    missingTags,
     unreadable,
     add,
     remove
@@ -305,6 +365,8 @@ test('rejects invalid library operations', async () => {
   expect(missingMove).toContain('空间不存在')
   expect(invalidFavorite).toContain('收藏状态无效')
   expect(missingFavorite).toContain('论文不存在')
+  expect(invalidTags).toContain('标签列表无效')
+  expect(missingTags).toContain('论文不存在')
   expect(unreadable).toContain('Paper not found in library')
   expect(add).toContain('Paper not found in library')
   expect(remove).toContain('Paper not found in library')

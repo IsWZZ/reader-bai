@@ -11,6 +11,7 @@ export interface LibraryApi {
   renamePaper: (id: string, title: string, source: 'metadata' | 'user') => Promise<LibraryState>
   movePaper: (id: string, spaceId: string | null) => Promise<LibraryState>
   setPaperFavorite: (id: string, favorite: boolean) => Promise<LibraryState>
+  setPaperTags: (id: string, tags: string[]) => Promise<PaperInfo>
   removePaper: (id: string) => Promise<LibraryState>
   analyzePaper: (id: string, options?: { useWeb?: boolean }) => Promise<PaperInfo>
   updatePaperMetadata: (id: string, metadata: PaperMetadataInput) => Promise<PaperInfo>
@@ -31,6 +32,7 @@ export const createLibraryApi = (ipcRenderer: IpcRenderer): LibraryApi => ({
   renamePaper: (id, title, source) => ipcRenderer.invoke('library:renamePaper', id, title, source),
   movePaper: (id, spaceId) => ipcRenderer.invoke('library:movePaper', id, spaceId),
   setPaperFavorite: (id, favorite) => ipcRenderer.invoke('library:setFavorite', id, favorite),
+  setPaperTags: (id, tags) => ipcRenderer.invoke('library:setPaperTags', id, tags),
   removePaper: (id) => ipcRenderer.invoke('library:removePaper', id),
   analyzePaper: (id, options) => ipcRenderer.invoke('library:analyzePaper', id, options),
   updatePaperMetadata: (id, metadata) =>

@@ -150,8 +150,7 @@ import {
   SelectValue
 } from '@renderer/components/ui/select'
 import PaperMetadataView from './PaperMetadataView.vue'
-import { t } from '@renderer/lib/i18n'
-import type { MessageKey } from '@renderer/lib/locales/types'
+import { t, type MessageKey } from '../lib/i18n'
 import type { Paper, PaperMetadataInput, PaperVenueType } from '@renderer/types'
 
 const props = defineProps<{

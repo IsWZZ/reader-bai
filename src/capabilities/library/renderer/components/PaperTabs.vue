@@ -41,7 +41,7 @@
 import { X } from 'lucide-vue-next'
 import { Button } from '@renderer/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@renderer/components/ui/tabs'
-import { t } from '@renderer/lib/i18n'
+import { t } from '../lib/i18n'
 import type { Paper } from '@renderer/types'
 
 defineProps<{

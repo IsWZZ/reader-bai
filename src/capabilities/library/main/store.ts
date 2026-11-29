@@ -2,9 +2,11 @@ import { constants } from 'fs'
 import { copyFile, mkdir, readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { isInsideDirectory } from '@core/main/utils/paths'
+import { normalizeTags } from '../shared/tags'
 import { normalizePaperMetadata, type PaperMetadata } from './metadata'
 
 export { isInsideDirectory }
+export { normalizeTags } from '../shared/tags'
 
 export type { PaperMetadata, PaperMetadataSource, PaperVenueType } from './metadata'
 
@@ -33,6 +35,8 @@ export interface PaperInfo {
   createdAt: number
   // 是否收藏；收藏的论文在所属空间内置顶
   favorite?: boolean
+  // 用户为论文添加的标签；旧数据没有该字段
+  tags?: string[]
   // AI / Crossref 解析出的书目信息；旧数据没有该字段
   metadata?: PaperMetadata
 }
@@ -71,6 +75,8 @@ const normalizePaper = (raw: unknown): PaperInfo | null => {
     paper.sourcePath = item.sourcePath
   }
   if (item.favorite === true) paper.favorite = true
+  const tags = normalizeTags(item.tags)
+  if (tags.length > 0) paper.tags = tags
   const metadata = normalizePaperMetadata(item.metadata)
   if (metadata) paper.metadata = metadata
   return paper

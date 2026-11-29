@@ -13,7 +13,7 @@ const translationActivate = vi.fn((shell: ShellService) => {
 const activities: ShellActivity[] = [
   {
     id: 'library',
-    labelKey: 'activity.library',
+    label: () => '论文库',
     icon: LibraryBig,
     slot: 'sidebar.left',
     viewId: 'library',
@@ -21,8 +21,8 @@ const activities: ShellActivity[] = [
   },
   {
     id: 'translation',
-    labelKey: 'activity.translation',
-    titleKey: 'translation.title',
+    label: () => '翻译',
+    title: () => '翻译',
     icon: Languages,
     slot: 'sidebar.right',
     viewId: 'translation',

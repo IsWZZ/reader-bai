@@ -195,8 +195,6 @@ test('analyzes an imported paper and stores its metadata', async () => {
   await reader.page.getByRole('button', { name: '导入论文' }).click()
 
   await expect(reader.page.getByText('Attention Is All You Need', { exact: true })).toBeVisible()
-  await expect(reader.page.getByText('Ashish Vaswani, Noam Shazeer')).toBeVisible()
-  await expect(reader.page.getByText('NeurIPS · 2017')).toBeVisible()
 
   await expect
     .poll(async () => (await readJsonFile<StoredLibrary>(libraryFile()))?.papers[0]?.metadata)
@@ -245,7 +243,7 @@ test('shows the active paper metadata in the right info panel', async () => {
   })
 
   const reader = await launchReader(userDataDir)
-  // 带元数据的论文在侧栏里会附带副标题，用菜单唤起右侧面板
+  // 用菜单唤起右侧面板查看元数据
   await reader.page.getByRole('button', { name: 'Sample Paper 操作' }).click()
   await reader.page.getByRole('menuitem', { name: '论文信息' }).click()
 

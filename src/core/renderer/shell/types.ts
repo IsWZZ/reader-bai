@@ -1,5 +1,4 @@
 import type { Component } from 'vue'
-import type { MessageKey } from '@renderer/lib/i18n'
 
 /** 外壳提供的固定槽位；能力只能往这些槽位里注册视图 */
 export type ViewSlot = 'sidebar.left' | 'main' | 'sidebar.right'
@@ -8,10 +7,10 @@ export type ViewSlot = 'sidebar.left' | 'main' | 'sidebar.right'
 export interface ShellView {
   id: string
   slot: ViewSlot
-  /** 侧栏或面板的无障碍名称 */
-  labelKey: MessageKey
-  titleKey: MessageKey
-  closeLabelKey?: MessageKey
+  /** 侧栏或面板的无障碍名称；由能力用自己的语言包解析，外壳不持有文案键 */
+  label: () => string
+  title: () => string
+  closeLabel?: () => string
   icon?: Component
   /** 侧栏头部的操作按钮，例如论文信息的「编辑」 */
   actions?: Component
@@ -24,8 +23,8 @@ export interface ShellView {
 /** 活动栏按钮；点击行为由能力自己决定 */
 export interface ShellActivity {
   id: string
-  labelKey: MessageKey
-  titleKey?: MessageKey
+  label: () => string
+  title?: () => string
   icon: Component
   slot: ViewSlot
   viewId: string

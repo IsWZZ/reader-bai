@@ -8,18 +8,39 @@
     <SidebarProvider :default-open="true">
       <Sidebar collapsible="none" class="w-full h-full">
         <SidebarContent>
-          <!-- 头部标题 -->
+          <!-- 头部：检索框在整行居中，占 60%；操作按钮靠右 -->
           <SidebarHeader class="border-b px-4 py-1">
-            <div class="flex items-center justify-between">
-              <h2 class="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                {{ t('library.title') }}
-              </h2>
-              <div class="flex items-center">
+            <div class="grid grid-cols-[1fr_60%_1fr] items-center gap-2">
+              <div aria-hidden="true" />
+              <div class="relative min-w-0">
+                <Search
+                  class="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                  v-model="searchQuery"
+                  class="h-7 pr-7 pl-7 text-xs"
+                  :aria-label="t('library.searchPlaceholder')"
+                  :placeholder="t('library.searchPlaceholder')"
+                  @keydown.esc="clearSearch"
+                />
+                <Button
+                  v-if="searchQuery"
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  class="absolute right-0.5 top-1/2 -translate-y-1/2 rounded-sm"
+                  :aria-label="t('library.clearSearch')"
+                  @click="clearSearch"
+                >
+                  <X class="size-3.5" />
+                </Button>
+              </div>
+              <div class="flex shrink-0 items-center justify-end">
                 <Tooltip>
                   <TooltipTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon-xs"
                       class="rounded-lg"
                       :aria-label="t('library.newSpace')"
                       @click="startCreateSpace"
@@ -33,7 +54,7 @@
                   <TooltipTrigger as-child>
                     <Button
                       variant="ghost"
-                      size="icon-sm"
+                      size="icon-xs"
                       class="rounded-lg"
                       :aria-label="t('library.importPaper')"
                       @click="importPaper()"
@@ -70,6 +91,17 @@
               <LibraryBig class="size-12 text-muted-foreground/40 mb-3" />
               <p class="text-sm text-muted-foreground">{{ t('library.empty') }}</p>
               <p class="text-xs text-muted-foreground/70 mt-1">{{ t('library.emptyHint') }}</p>
+            </div>
+
+            <!-- 检索无结果 -->
+            <div
+              v-if="loaded && hasAnyItem && isSearching && groups.length === 0"
+              class="flex flex-col items-center justify-center p-6 text-center"
+            >
+              <SearchX class="size-10 text-muted-foreground/40 mb-3" />
+              <p class="text-sm text-muted-foreground">
+                {{ t('library.searchNoResults', { query: searchQueryText }) }}
+              </p>
             </div>
 
             <!-- 空间与论文 -->
@@ -192,11 +224,18 @@
                         <FileText class="mt-0.5 size-4" />
                         <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                           <span class="truncate">{{ paper.title }}</span>
-                          <span
-                            v-if="paperSubtitle(paper)"
-                            class="text-muted-foreground truncate text-[10px] leading-tight"
-                          >
-                            {{ paperSubtitle(paper) }}
+                          <!-- 副标题显示标签；没有标签时不占行，点击标签直接检索 -->
+                          <span v-if="paper.tags?.length" class="flex min-w-0 flex-wrap gap-1">
+                            <span
+                              v-for="tag in paper.tags"
+                              :key="tag"
+                              class="max-w-full cursor-pointer truncate rounded-full px-1.5 py-0.5 text-[10px] leading-tight font-medium transition-opacity hover:opacity-80"
+                              :class="tagColorClass(tag)"
+                              @click.stop="filterByTag(tag)"
+                              @dblclick.stop
+                            >
+                              {{ tag }}
+                            </span>
                           </span>
                         </span>
                         <Loader2
@@ -252,6 +291,10 @@
                             <Info class="size-4" />
                             {{ t('library.metadata.view') }}
                           </DropdownMenuItem>
+                          <DropdownMenuItem @select="openTags(paper)">
+                            <Tag class="size-4" />
+                            {{ t('library.tags.edit') }}
+                          </DropdownMenuItem>
                           <DropdownMenuItem
                             :disabled="isAnalyzing(paper.id)"
                             @select="analyzePaper(paper)"
@@ -305,6 +348,16 @@
       @analyze="analyzePaper"
       @save="saveMetadata"
     />
+
+    <PaperTagsDialog
+      :paper="tagsPaper"
+      :open="tagsOpen"
+      :available-tags="allTags"
+      :saving="tagsSaving"
+      :save-error="tagsSaveError"
+      @update:open="onTagsOpenChange"
+      @save="saveTags"
+    />
   </div>
 </template>
 
@@ -346,13 +399,19 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Search,
+  SearchX,
   Sparkles,
   Star,
-  Trash2
+  Tag,
+  Trash2,
+  X
 } from 'lucide-vue-next'
 import PaperMetadataDialog from './PaperMetadataDialog.vue'
-import { t } from '@renderer/lib/i18n'
+import PaperTagsDialog from './PaperTagsDialog.vue'
+import { t } from '../lib/i18n'
 import { readPdfTitle } from '../lib/pdf'
+import { tagColorClass } from '../lib/tag-colors'
 import { useSettingsStore } from '@renderer/store/settings'
 import type { LibraryData, Paper, PaperMetadataInput, Space } from '@renderer/types'
 
@@ -408,23 +467,6 @@ const clearAnalysis = (id: string): void => {
   analysis.value = next
 }
 
-const authorsLabel = (authors: string[]): string => {
-  if (authors.length <= 2) return authors.join(', ')
-  return t('library.metadata.authorsMore', { names: authors.slice(0, 2).join(', ') })
-}
-
-const paperSubtitle = (paper: Paper): string => {
-  const metadata = paper.metadata
-  if (!metadata) return ''
-  return [
-    metadata.authors.length > 0 ? authorsLabel(metadata.authors) : '',
-    metadata.venue ?? '',
-    metadata.year ? String(metadata.year) : ''
-  ]
-    .filter(Boolean)
-    .join(' · ')
-}
-
 // 元数据详情弹窗：查看、手动编辑和 AI 解析共用
 const metadataPaper = ref<Paper | null>(null)
 const metadataOpen = ref(false)
@@ -468,6 +510,43 @@ const saveMetadata = async (paper: Paper, input: PaperMetadataInput): Promise<vo
   }
 }
 
+// 论文标签弹窗：右键菜单「标签…」打开
+const tagsPaper = ref<Paper | null>(null)
+const tagsOpen = ref(false)
+const tagsSaving = ref(false)
+const tagsSaveError = ref<string | null>(null)
+
+const openTags = (paper: Paper): void => {
+  tagsPaper.value = paper
+  tagsSaveError.value = null
+  tagsOpen.value = true
+}
+
+const onTagsOpenChange = (open: boolean): void => {
+  tagsOpen.value = open
+  if (!open) {
+    tagsPaper.value = null
+    tagsSaveError.value = null
+  }
+}
+
+const saveTags = async (paper: Paper, tags: string[]): Promise<void> => {
+  const api = window.api
+  if (!api?.setPaperTags || tagsSaving.value) return
+  tagsSaving.value = true
+  tagsSaveError.value = null
+  try {
+    applyPaper(await api.setPaperTags(paper.id, tags))
+    tagsOpen.value = false
+    tagsPaper.value = null
+  } catch (error) {
+    tagsSaveError.value = error instanceof Error ? error.message : t('library.tags.saveFailed')
+    console.warn(`保存论文标签失败: ${paper.id}`, error)
+  } finally {
+    tagsSaving.value = false
+  }
+}
+
 // 新建/重命名空间的临时输入状态
 const creatingSpace = ref(false)
 const newSpaceName = ref('')
@@ -480,19 +559,72 @@ const paperTitleDraft = ref('')
 
 const hasAnyItem = computed(() => spaces.value.length > 0 || papers.value.length > 0)
 
+// 论文库中用过的全部标签（不区分大小写去重），供标签弹窗直接勾选
+const allTags = computed(() => {
+  const seen = new Map<string, string>()
+  for (const paper of papers.value) {
+    for (const tag of paper.tags ?? []) {
+      const key = tag.toLowerCase()
+      if (!seen.has(key)) seen.set(key, tag)
+    }
+  }
+  return [...seen.values()].sort((a, b) => a.localeCompare(b))
+})
+
+// ---------- 论文检索 ----------
+
+const searchQuery = ref('')
+const searchQueryText = computed(() => searchQuery.value.trim())
+// 多个空格分隔的关键词需要同时命中，便于按「作者 + 会议」缩小范围
+const searchTerms = computed(() => searchQueryText.value.toLowerCase().split(/\s+/).filter(Boolean))
+const isSearching = computed(() => searchTerms.value.length > 0)
+
+// 检索范围：标题、文件名、标签以及解析出的书目信息
+const paperSearchText = (paper: Paper): string => {
+  const metadata = paper.metadata
+  return [
+    paper.title,
+    paper.fileName,
+    ...(paper.tags ?? []),
+    metadata?.title ?? '',
+    ...(metadata?.authors ?? []),
+    metadata?.venue ?? '',
+    metadata?.year ? String(metadata.year) : '',
+    metadata?.doi ?? '',
+    ...(metadata?.keywords ?? [])
+  ]
+    .join(' ')
+    .toLowerCase()
+}
+
+const matchesSearch = (paper: Paper): boolean => {
+  const text = paperSearchText(paper)
+  return searchTerms.value.every((term) => text.includes(term))
+}
+
+const clearSearch = (): void => {
+  searchQuery.value = ''
+}
+
+// 点击论文行上的标签：把标签填进检索框，走统一的检索和清除逻辑
+const filterByTag = (tag: string): void => {
+  searchQuery.value = tag
+}
+
 // 收藏的论文置顶；sort 是稳定的，其余论文保持原顺序
 const favoritesFirst = (items: Paper[]): Paper[] =>
   [...items].sort((a, b) => Number(b.favorite === true) - Number(a.favorite === true))
 
 const groups = computed<PaperGroup[]>(() => {
+  const visible = isSearching.value ? papers.value.filter(matchesSearch) : papers.value
   const result: PaperGroup[] = spaces.value.map((space) => ({
     key: space.id,
     space,
     name: space.name,
-    papers: favoritesFirst(papers.value.filter((paper) => paper.spaceId === space.id))
+    papers: favoritesFirst(visible.filter((paper) => paper.spaceId === space.id))
   }))
   const unassigned = favoritesFirst(
-    papers.value.filter(
+    visible.filter(
       (paper) => !paper.spaceId || !spaces.value.some((space) => space.id === paper.spaceId)
     )
   )
@@ -504,7 +636,8 @@ const groups = computed<PaperGroup[]>(() => {
       papers: unassigned
     })
   }
-  return result
+  // 检索时只保留有命中的空间，避免整列空分组干扰结果
+  return isSearching.value ? result.filter((group) => group.papers.length > 0) : result
 })
 
 const moveTargets = computed<{ id: string | null; name: string }[]>(() => [
@@ -517,7 +650,8 @@ const applyState = (state: LibraryData): void => {
   papers.value = state.papers
 }
 
-const isCollapsed = (key: string): boolean => collapsedGroups.value.has(key)
+// 检索时强制展开所有分组，避免命中结果被折叠隐藏
+const isCollapsed = (key: string): boolean => !isSearching.value && collapsedGroups.value.has(key)
 
 const toggleGroup = (key: string): void => {
   const next = new Set(collapsedGroups.value)
@@ -573,6 +707,7 @@ const applyPaper = (updated: Paper): void => {
   const index = papers.value.findIndex((item) => item.id === updated.id)
   if (index !== -1) papers.value[index] = updated
   if (metadataPaper.value?.id === updated.id) metadataPaper.value = updated
+  if (tagsPaper.value?.id === updated.id) tagsPaper.value = updated
   emit('updatePaper', updated)
 }
 

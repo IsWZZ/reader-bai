@@ -199,7 +199,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { PDFDocumentProxy, PDFPageProxy, RenderTask, TextLayer } from 'pdfjs-dist'
-import { t } from '@renderer/lib/i18n'
+import { t } from '../lib/i18n'
 import { pdfjsLib } from '../lib/pdf'
 import { Button } from '@renderer/components/ui/button'
 import { Input } from '@renderer/components/ui/input'

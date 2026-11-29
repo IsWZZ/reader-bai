@@ -14,7 +14,8 @@ test.afterEach(async () => {
 test('starts with the library open and no papers', async () => {
   const { app, page } = await launchReader(userDataDir)
 
-  await expect(page.getByRole('heading', { name: '论文库' })).toBeVisible()
+  // 论文库标题已移除，活动栏按钮作为书库入口仍然可用
+  await expect(page.getByRole('button', { name: '论文库' })).toBeVisible()
   await expect(page.getByText('暂无论文')).toBeVisible()
   // 没有打开论文时不显示阅读区
   await expect(page.locator('main')).toHaveCount(0)

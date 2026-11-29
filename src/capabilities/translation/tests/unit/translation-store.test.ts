@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { t } from '@renderer/lib/i18n'
+import { t } from '../../renderer/lib/i18n'
 import { useSettingsStore } from '@renderer/store/settings'
 import { useTranslationStore } from '../../renderer/store/translation'
 import type { AiProfile, AppSettings, TranslationChunk, TranslationRequest } from '@renderer/types'

@@ -19,7 +19,7 @@
 
 <script setup lang="ts">
 import PaperMetadataView from './PaperMetadataView.vue'
-import { t } from '@renderer/lib/i18n'
+import { t } from '../lib/i18n'
 import type { Paper } from '@renderer/types'
 
 defineProps<{ paper: Paper | null }>()

@@ -129,6 +129,7 @@ export interface SeedPaper {
   titleSource?: 'file' | 'metadata' | 'user'
   createdAt?: number
   metadata?: Record<string, unknown>
+  tags?: string[]
 }
 
 /**
@@ -152,7 +153,8 @@ export async function seedLibrary(
     spaceId: paper.spaceId ?? null,
     titleSource: paper.titleSource ?? 'user',
     createdAt: paper.createdAt ?? Date.now(),
-    metadata: paper.metadata
+    metadata: paper.metadata,
+    tags: paper.tags
   }))
   await writeFile(
     join(userDataDir, 'Userdata', 'library.json'),
