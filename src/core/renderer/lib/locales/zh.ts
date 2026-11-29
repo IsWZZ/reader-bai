@@ -54,6 +54,11 @@ export const zh = {
   'settings.uninstall.confirm.description':
     '这会永久删除本机保存的论文副本、全部标注、设置和 API Key。导入前的原始 PDF 不会被删除；完成后应用将退出，且无法撤销。',
   'settings.uninstall.confirm.action': '卸载并清除',
+  'aiSetup.title': '欢迎使用 reader-bai',
+  'aiSetup.description':
+    'reader-bai 依赖 AI 服务。请先添加并启用一个可用的模型，保存后即可开始使用。',
+  'aiSetup.deepseekHint': '支持厂商',
+  'aiSetup.deepseekLink': '打开 DeepSeek 开放平台',
   'settings.ai.title': 'AI 服务',
   'settings.ai.description':
     '保存多份 AI 服务配置，在翻译面板的下拉中选择使用哪一个；支持 OpenAI 兼容接口和 Anthropic Messages API。',

@@ -152,16 +152,20 @@ test('copies imported PDFs into the configured library directory', async () => {
 })
 
 test('saves AI settings, encrypting the API key when available', async () => {
-  let reader = await launchReader(userDataDir)
+  let reader = await launchReader(userDataDir, { seedAi: false })
+  // 首次启动没有配置时，先由配置弹窗接管，保存成功后自动进入应用
+  const setup = reader.page.getByRole('dialog', { name: '欢迎使用 reader-bai' })
+  await expect(setup).toBeVisible()
+  await setup.getByRole('button', { name: '新增模型' }).click()
+
+  await setup.locator('#ai-base-url').fill('https://api.example.com/v1/')
+  await setup.locator('#ai-model').fill('  deepseek-chat  ')
+  await setup.locator('#ai-api-key').fill('sk-e2e-secret')
+  await setup.getByRole('button', { name: '保存' }).click()
+  await expect(setup).toBeHidden()
+
   let dialog = await openSettings(reader.page)
   await dialog.getByRole('button', { name: 'AI 服务' }).click()
-  await dialog.getByRole('button', { name: '新增模型' }).click()
-
-  await dialog.locator('#ai-base-url').fill('https://api.example.com/v1/')
-  await dialog.locator('#ai-model').fill('  deepseek-chat  ')
-  await dialog.locator('#ai-api-key').fill('sk-e2e-secret')
-  await dialog.getByRole('button', { name: '保存' }).click()
-  await expect(dialog.getByText('已保存')).toBeVisible()
 
   await expect
     .poll(
@@ -285,28 +289,28 @@ test('disabled AI profiles are persisted and rejected by the main process', asyn
   })
   expect(error).toContain('所选 AI 配置已禁用')
 
-  // 没有可用的启用配置时，点击翻译按钮直接打开 AI 设置，而不是打开面板
-  await reader.page.getByRole('button', { name: '翻译', exact: true }).click()
-  const dialog = reader.page.getByRole('dialog', { name: '设置' })
-  await expect(dialog).toBeVisible()
-  await expect(dialog).toContainText('已禁用')
+  // 启动时没有可用的启用配置：首次配置弹窗挡住界面，翻译面板不会打开
+  const setup = reader.page.getByRole('dialog', { name: '欢迎使用 reader-bai' })
+  await expect(setup).toBeVisible()
+  await expect(setup).toContainText('已禁用')
   expect(await reader.page.locator('aside[aria-label="翻译面板"]').count()).toBe(0)
 
   await reader.app.close()
 })
 
 test('stores multiple AI profiles without losing the active one', async () => {
-  let reader = await launchReader(userDataDir)
+  let reader = await launchReader(userDataDir, { seedAi: false })
+  const setup = reader.page.getByRole('dialog', { name: '欢迎使用 reader-bai' })
+  await setup.getByRole('button', { name: '新增模型' }).click()
+
+  await setup.locator('#ai-base-url').fill('https://api.example.com/v1')
+  await setup.locator('#ai-model').fill('model-a')
+  await setup.locator('#ai-api-key').fill('sk-a')
+  await setup.getByRole('button', { name: '保存' }).click()
+  await expect(setup).toBeHidden()
+
   let dialog = await openSettings(reader.page)
   await dialog.getByRole('button', { name: 'AI 服务' }).click()
-  await dialog.getByRole('button', { name: '新增模型' }).click()
-
-  await dialog.locator('#ai-base-url').fill('https://api.example.com/v1')
-  await dialog.locator('#ai-model').fill('model-a')
-  await dialog.locator('#ai-api-key').fill('sk-a')
-  await dialog.getByRole('button', { name: '保存' }).click()
-  await expect(dialog.getByText('已保存')).toBeVisible()
-
   await dialog.getByRole('button', { name: '新增模型' }).click()
   await dialog.locator('#ai-base-url').fill('https://api2.example.com/v1')
   await dialog.locator('#ai-model').fill('model-b')
@@ -365,16 +369,17 @@ test('warns when the system key store is unavailable', async () => {
 })
 
 test('requires native confirmation before sending an existing key to a new host', async () => {
-  const reader = await launchReader(userDataDir)
+  const reader = await launchReader(userDataDir, { seedAi: false })
+  const setup = reader.page.getByRole('dialog', { name: '欢迎使用 reader-bai' })
+  await setup.getByRole('button', { name: '新增模型' }).click()
+  await setup.locator('#ai-base-url').fill('https://api.example.com/v1')
+  await setup.locator('#ai-model').fill('model-a')
+  await setup.locator('#ai-api-key').fill('sk-e2e-secret')
+  await setup.getByRole('button', { name: '保存' }).click()
+  await expect(setup).toBeHidden()
+
   const dialog = await openSettings(reader.page)
   await dialog.getByRole('button', { name: 'AI 服务' }).click()
-  await dialog.getByRole('button', { name: '新增模型' }).click()
-  await dialog.locator('#ai-base-url').fill('https://api.example.com/v1')
-  await dialog.locator('#ai-model').fill('model-a')
-  await dialog.locator('#ai-api-key').fill('sk-e2e-secret')
-  await dialog.getByRole('button', { name: '保存' }).click()
-  await expect(dialog.getByText('已保存')).toBeVisible()
-
   await dialog.getByRole('button', { name: '编辑' }).click()
   await dialog.locator('#ai-base-url').fill('https://evil.example/v1')
 
@@ -452,17 +457,19 @@ test('opens http(s) links in the system browser and drops other schemes', async 
 })
 
 test('rejects an invalid Base URL', async () => {
-  const reader = await launchReader(userDataDir)
-  const dialog = await openSettings(reader.page)
-  await dialog.getByRole('button', { name: 'AI 服务' }).click()
-  await dialog.getByRole('button', { name: '新增模型' }).click()
+  const reader = await launchReader(userDataDir, { seedAi: false })
+  // 首次配置弹窗里同样是 AI 表单，校验规则必须一致
+  const setup = reader.page.getByRole('dialog', { name: '欢迎使用 reader-bai' })
+  await setup.getByRole('button', { name: '新增模型' }).click()
 
-  await dialog.locator('#ai-base-url').fill('ftp://example.com')
-  await dialog.getByRole('button', { name: '保存' }).click()
+  await setup.locator('#ai-base-url').fill('ftp://example.com')
+  await setup.getByRole('button', { name: '保存' }).click()
 
   await expect(
-    dialog.getByText('Base URL 需要是 HTTPS 地址；本机服务可使用 http://localhost')
+    setup.getByText('Base URL 需要是 HTTPS 地址；本机服务可使用 http://localhost')
   ).toBeVisible()
+  // 保存失败时不能关闭弹窗，也不能写入设置文件
+  await expect(setup).toBeVisible()
   await expect.poll(async () => readJsonFile<StoredSettings>(settingsFile())).toBeNull()
   await reader.app.close()
 })

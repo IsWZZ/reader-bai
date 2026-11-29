@@ -173,6 +173,16 @@ test('opens AI settings when analysis is requested without a configured profile'
   })
 
   const reader = await launchReader(userDataDir)
+
+  // 首次配置弹窗只在启动时检查；运行中删掉配置后由书库能力把用户带回设置
+  await reader.page.getByRole('button', { name: '设置', exact: true }).click()
+  const settings = reader.page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('button', { name: 'AI 服务' }).click()
+  await settings.getByRole('button', { name: '删除' }).click()
+  await expect(settings.getByRole('button', { name: '新增模型' })).toBeVisible()
+  await settings.getByRole('button', { name: '关闭' }).click()
+  await expect(settings).toBeHidden()
+
   await reader.page.getByRole('button', { name: 'Sample Paper 操作' }).click()
   await reader.page.getByRole('menuitem', { name: 'AI解析' }).click()
 

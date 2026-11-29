@@ -33,6 +33,7 @@ npm run test:all            # lint + typecheck + 全部单元测试 + 全部 E2E
 - 配置：`playwright.config.ts`，测试目录为 `tests/e2e/` 和 `src/capabilities/<id>/tests/e2e/`，文件命名 `*.spec.ts`，串行执行（`workers: 1`）。
 - **始终针对构建产物**：`npm run test:e2e` 会先执行 `npm run build`，Playwright 启动 `out/main/index.js`。改完代码后不要直接跑 `npx playwright test`，除非确认 `out/` 是最新的。
 - **数据隔离**：`tests/e2e/helpers.ts` 的 `launchReader()` 会为每个测试创建临时 `userData` 目录，并通过 `--user-data-dir` 传入。禁止让测试读写 `~/Library/Application Support/reader-bai` 等真实用户目录。
+- **首次配置**：应用在没有可用 AI 配置时会用配置弹窗挡住界面，因此 `launchReader()` 默认在不存在 `settings.json` 时写入一份可用的 AI 配置（`autoAnalyze: false`），已有设置文件不会被覆盖。测试首次配置流程时传 `launchReader(dir, { seedAi: false })`。
 - 环境变量 `ELECTRON_RUN_AS_NODE` 会让 Electron 以 Node 模式运行，`launchReader()` 会主动剔除；手动启动时也要用 `env -u ELECTRON_RUN_AS_NODE`。
 - 测试数据用 `writeSamplePdf()` 现场生成最小 PDF，再用 `userData/Userdata/library.json` 播种论文库；不要依赖仓库外部的 PDF 文件。
 - 原生文件选择框无法直接点击：需要测试导入流程时，用 `electronApp.evaluate(({ dialog }) => { ... })` 替换 `dialog.showOpenDialog`，再触发 UI。

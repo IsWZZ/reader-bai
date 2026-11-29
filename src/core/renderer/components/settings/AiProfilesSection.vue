@@ -1,6 +1,6 @@
 <template>
   <section class="space-y-4">
-    <div>
+    <div v-if="!hideHeader">
       <h3 class="text-sm font-medium">{{ t('settings.ai.title') }}</h3>
       <p class="text-muted-foreground mt-1 text-xs">
         {{ t('settings.ai.description') }}
@@ -198,7 +198,10 @@ import { aiProfileLabel } from '@renderer/lib/ai'
 import { t } from '@renderer/lib/i18n'
 import { Eye, EyeOff } from 'lucide-vue-next'
 
+const props = defineProps<{ hideHeader?: boolean }>()
+
 const settingsStore = useSettingsStore()
+const hideHeader = computed(() => props.hideHeader === true)
 
 const providerOptions = computed<{ value: AiProvider; label: string }[]>(() => [
   { value: 'openai', label: t('settings.ai.provider.openai') },

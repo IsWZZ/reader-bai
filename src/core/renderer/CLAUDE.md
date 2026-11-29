@@ -50,6 +50,7 @@ src/core/renderer/
 - [components/settings/SettingsDialog.vue](components/settings/SettingsDialog.vue) + [store/settings.ts](store/settings.ts)：基础设置（外观、语言、导入解析开关）、存储、AI 配置和卸载分区；默认打开「基础设置」，调用方可用 `initialSection` 指定分区。
 - AI 配置表单位于 [components/settings/AiProfilesSection.vue](components/settings/AiProfilesSection.vue)，管理平台唯一的配置列表和当前模型；书库与翻译都使用这里启用的配置，不提供各自的分区。
 - 设置弹窗的打开状态和分区由 `useShellStore` 持有；活动栏只调用 `shell.openSettings(...)`。
+- 启动时如果没有任何可用的启用配置，[AiSetupDialog.vue](components/settings/AiSetupDialog.vue) 会在应用打开前挡住界面：隐藏关闭按钮并拒绝 Esc/点击遮罩，保存成功后自动关闭。检查只在启动时做一次；运行中删除配置不会重新弹出，翻译和「AI 解析」仍会通过 `shell.openSettings('ai')` 把用户带回 AI 分区。
 - 没有可用 AI 配置时，翻译能力的活动按钮和书库的「AI 解析」会直接打开 AI 分区，不打开无法工作的面板，也不发起解析。
 - 「存储」分区上方管理论文库目录，下方通过 `window.api.clearCache()` 清理 Electron 的 HTTP、代码和 DNS 缓存；只展示成功/失败状态，不要在渲染进程推断文件系统缓存。
 - 「卸载」是独立分区：确认框用 shadcn-vue 的 `AlertDialog`（取消在前、默认焦点在取消），明确说明本地论文副本、标注、设置和 API Key 会被删除，导入前的原始 PDF 保留。只有确认后才调用 `window.api.uninstallApp()`。

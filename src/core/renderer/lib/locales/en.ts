@@ -58,6 +58,11 @@ export const en = {
   'settings.uninstall.confirm.description':
     'This permanently deletes local paper copies, all annotations, settings and API keys. Original PDFs are kept. The app will quit when finished, and this cannot be undone.',
   'settings.uninstall.confirm.action': 'Uninstall and delete',
+  'aiSetup.title': 'Welcome to reader-bai',
+  'aiSetup.description':
+    'reader-bai relies on an AI service. Add and enable a usable model first, then save to start using the app.',
+  'aiSetup.deepseekHint': 'Supported providers',
+  'aiSetup.deepseekLink': 'Open the DeepSeek platform',
   'settings.ai.title': 'AI Services',
   'settings.ai.description':
     'Save multiple AI service configurations and pick one from the translation panel. OpenAI-compatible and Anthropic Messages APIs are supported.',

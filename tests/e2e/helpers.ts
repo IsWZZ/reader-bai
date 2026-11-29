@@ -4,7 +4,7 @@ import {
   type ElectronApplication,
   type Page
 } from '@playwright/test'
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -29,7 +29,60 @@ export const createUserDataDir = async (): Promise<string> => {
 export const removeUserDataDir = (dir: string): Promise<void> =>
   rm(dir, { recursive: true, force: true })
 
-export async function launchReader(userDataDir: string): Promise<ReaderInstance> {
+export interface LaunchReaderOptions {
+  /**
+   * 启动前写入一份可用的 AI 配置，避免首次配置弹窗挡住界面。
+   * 默认开启，只有测试「首次配置」流程时传 false。
+   * 已经存在 settings.json 时不会覆盖测试自己播种的配置。
+   */
+  seedAi?: boolean
+}
+
+const seedDefaultAiSettings = async (userDataDir: string): Promise<void> => {
+  const settingsFile = join(userDataDir, 'Userdata', 'settings.json')
+  try {
+    await access(settingsFile)
+    return
+  } catch {
+    // 测试没有自己的设置文件，写入默认 AI 配置
+  }
+
+  await writeFile(
+    settingsFile,
+    JSON.stringify(
+      {
+        theme: 'light',
+        language: 'zh',
+        ai: {
+          profiles: [
+            {
+              id: 'e2e-default',
+              provider: 'openai',
+              baseUrl: 'https://api.example.com/v1',
+              model: 'stub-model',
+              apiKey: 'sk-e2e-default',
+              apiKeyEncrypted: false,
+              enabled: true
+            }
+          ],
+          activeId: 'e2e-default'
+        },
+        // 避免导入测试在后台向桩地址发起真实的元数据解析
+        library: { autoAnalyze: false }
+      },
+      null,
+      2
+    ),
+    'utf8'
+  )
+}
+
+export async function launchReader(
+  userDataDir: string,
+  options: LaunchReaderOptions = {}
+): Promise<ReaderInstance> {
+  if (options.seedAi !== false) await seedDefaultAiSettings(userDataDir)
+
   // 某些终端会设置 ELECTRON_RUN_AS_NODE=1，这会让 Electron 以 Node 模式启动
   const env: Record<string, string> = {}
   for (const [key, value] of Object.entries(process.env)) {
@@ -43,8 +96,9 @@ export async function launchReader(userDataDir: string): Promise<ReaderInstance>
   const app = await electron.launch({ args, env })
   const page = await app.firstWindow()
   await page.waitForLoadState('domcontentloaded')
-  // 界面语言由设置决定，等待渲染进程加载完设置后再继续
-  await page.getByRole('button', { name: /^(设置|Settings)$/ }).waitFor()
+  // 外壳只在设置加载完成后挂载；首次配置弹窗会让弹窗外的内容 aria-hidden，
+  // 因此不能用 getByRole 等待活动栏按钮，改用外壳根节点。
+  await page.locator('.app-drag').waitFor()
   return { app, page }
 }
 

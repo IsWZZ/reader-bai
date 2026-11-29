@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
-import { createUserDataDir, launchReader, removeUserDataDir } from './helpers'
+import { join } from 'node:path'
+import { createUserDataDir, launchReader, readJsonFile, removeUserDataDir } from './helpers'
 
 let userDataDir: string
 
@@ -21,6 +22,53 @@ test('starts with the library open and no papers', async () => {
   await expect(page.locator('main')).toHaveCount(0)
 
   await app.close()
+})
+
+test('requires an AI profile before the app can be used', async () => {
+  let reader = await launchReader(userDataDir, { seedAi: false })
+  const setup = reader.page.getByRole('dialog', { name: '欢迎使用 reader-bai' })
+  await expect(setup).toBeVisible()
+  // 必须配置完成才能关闭：没有关闭按钮，Esc 也不会关掉
+  await expect(setup.getByRole('button', { name: '关闭' })).toHaveCount(0)
+  await reader.page.keyboard.press('Escape')
+  await expect(setup).toBeVisible()
+
+  // DeepSeek 官网入口交给系统浏览器打开，不在应用内导航
+  await reader.app.evaluate(({ shell }) => {
+    const opened: string[] = []
+    ;(globalThis as { __openedUrls?: string[] }).__openedUrls = opened
+    shell.openExternal = (async (url: string) => {
+      opened.push(url)
+    }) as unknown as typeof shell.openExternal
+  })
+  await setup.getByRole('link', { name: '打开 DeepSeek 开放平台' }).click()
+  await expect
+    .poll(() =>
+      reader.app.evaluate(() => (globalThis as { __openedUrls?: string[] }).__openedUrls ?? [])
+    )
+    .toEqual(['https://platform.deepseek.com/usage'])
+
+  await setup.getByRole('button', { name: '新增模型' }).click()
+  await setup.locator('#ai-base-url').fill('https://api.example.com/v1')
+  await setup.locator('#ai-model').fill('e2e-model')
+  await setup.locator('#ai-api-key').fill('sk-e2e-setup')
+  await setup.getByRole('button', { name: '保存' }).click()
+
+  // 保存成功后弹窗自动关闭，应用可以正常使用
+  await expect(setup).toBeHidden()
+  await expect(reader.page.getByRole('button', { name: '论文库' })).toBeVisible()
+
+  const stored = await readJsonFile<{
+    ai: { profiles: { id: string; model: string }[]; activeId: string }
+  }>(join(userDataDir, 'Userdata', 'settings.json'))
+  expect(stored?.ai.profiles[0]?.model).toBe('e2e-model')
+  expect(stored?.ai.activeId).toBe(stored?.ai.profiles[0]?.id)
+  await reader.app.close()
+
+  // 重启后已配置，不再弹出
+  reader = await launchReader(userDataDir)
+  await expect(reader.page.getByRole('dialog', { name: '欢迎使用 reader-bai' })).toBeHidden()
+  await reader.app.close()
 })
 
 test('removes the title bar strip when the window enters fullscreen', async () => {

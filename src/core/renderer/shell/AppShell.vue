@@ -42,12 +42,14 @@
       </template>
     </div>
 
+    <AiSetupDialog />
     <SettingsDialog v-model:open="shell.settingsOpen" :initial-section="shell.settingsSection" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import AiSetupDialog from '@renderer/components/settings/AiSetupDialog.vue'
 import SettingsDialog from '@renderer/components/settings/SettingsDialog.vue'
 import ActivityBar from './ActivityBar.vue'
 import SidebarFrame from './SidebarFrame.vue'

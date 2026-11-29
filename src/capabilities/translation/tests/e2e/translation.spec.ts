@@ -180,8 +180,17 @@ const openTranslation = async (page: Page): Promise<Locator> => {
 
 const moreActions = (panel: Locator): Locator => panel.getByRole('button', { name: '更多操作' })
 
-test('opens AI settings when translation is used without a configured profile', async () => {
+test('opens AI settings when translation is used after the last profile is removed', async () => {
   const reader = await launchReader(userDataDir)
+
+  // 首次配置弹窗只在启动时检查；运行中删掉配置后由翻译能力自己把用户带回设置
+  await reader.page.getByRole('button', { name: '设置', exact: true }).click()
+  const settings = reader.page.getByRole('dialog', { name: '设置' })
+  await settings.getByRole('button', { name: 'AI 服务' }).click()
+  await settings.getByRole('button', { name: '删除' }).click()
+  await expect(settings.getByRole('button', { name: '新增模型' })).toBeVisible()
+  await settings.getByRole('button', { name: '关闭' }).click()
+  await expect(settings).toBeHidden()
 
   await reader.page.getByRole('button', { name: '翻译', exact: true }).click()
 

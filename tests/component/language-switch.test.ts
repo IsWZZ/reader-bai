@@ -15,7 +15,20 @@ import type { AppSettings, SettingsPatch } from '@renderer/types'
 const BASE_SETTINGS: AppSettings = {
   theme: 'light',
   language: 'zh',
-  ai: { profiles: [], activeId: '' },
+  // 已配置 AI，避免首次配置弹窗干扰语言切换用例
+  ai: {
+    profiles: [
+      {
+        id: 'a',
+        provider: 'openai',
+        baseUrl: 'https://api.example.com/v1',
+        hasApiKey: true,
+        model: 'gpt-test',
+        enabled: true
+      }
+    ],
+    activeId: 'a'
+  },
   library: { directory: '/tmp/reader-bai-papers', autoAnalyze: true },
   keyStorage: 'encrypted'
 }
