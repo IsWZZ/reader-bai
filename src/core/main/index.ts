@@ -60,14 +60,15 @@ app.whenReady().then(async () => {
     onLog: (message) => console.warn(`[translation] ${message}`)
   })
 
-  libraryCapability.registerIpc()
+  // 3. 注册 IPC 通道(需要在构建窗口前完成注册)
   registerAppIpc({ paths, getUninstallData: () => libraryCapability.getUninstallData() })
   registerCacheIpc() // 清理缓存的ipc
   registerSettingsIpc(settings)
   registerWindowIpc()
+  libraryCapability.registerIpc()
   translationModule.registerIpc()
 
-  // 构建窗口
+  // 4. 构建窗口
   createWindow()
 
   app.on('before-quit', () => {

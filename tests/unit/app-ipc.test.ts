@@ -22,7 +22,9 @@ vi.mock('electron', () => ({
   session: { defaultSession: { clearStorageData: electron.clearStorageData } }
 }))
 vi.mock('../../src/core/main/settings/app-uninstall', () => ({ clearAppData: mocks.clearAppData }))
-vi.mock('../../src/core/main/utils/cache', () => ({ clearElectronCaches: mocks.clearElectronCaches }))
+vi.mock('../../src/core/main/ipc/cache', () => ({
+  clearElectronCaches: mocks.clearElectronCaches
+}))
 
 import { registerAppIpc } from '../../src/core/main/ipc/app'
 

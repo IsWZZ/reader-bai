@@ -1,6 +1,6 @@
 import { app, ipcMain, session } from 'electron'
 import { clearAppData } from '../settings/app-uninstall'
-import { clearElectronCaches } from '../utils/cache'
+import { clearElectronCaches } from './cache'
 import type { UserDataPaths } from '../settings/base-dir'
 
 export interface AppIpcDependencies {

@@ -1,7 +1,7 @@
 ---
 paths:
-  - "tests/**"
-  - "src/capabilities/**/tests/**"
+  - 'tests/**'
+  - 'src/capabilities/**/tests/**'
 ---
 
 # 测试代码要求

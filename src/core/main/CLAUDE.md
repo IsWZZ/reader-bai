@@ -5,7 +5,7 @@
 ## 职责与装配
 
 - `index.ts` 只做启动装配：创建平台服务、装配能力、注册 IPC、创建窗口，退出时停止翻译宿主。业务逻辑不要写进这里。
-- 平台服务按域拆到 `src/core/main/`：`settings/settings.ts`、`settings/settings-store.ts`、`ai/openai.ts`、`ai/request.ts`、`ai/anthropic.ts`、`settings/base-dir.ts`、`settings/app-uninstall.ts`、`window.ts`；只依赖主进程、无领域语义的小工具放 `utils/`（`utils/paths.ts`、`utils/cache.ts`）。
+- 平台服务按域拆到 `src/core/main/`：`settings/settings.ts`、`settings/settings-store.ts`、`ai/openai.ts`、`ai/request.ts`、`ai/anthropic.ts`、`settings/base-dir.ts`、`settings/app-uninstall.ts`、`window.ts`；只依赖主进程、无领域语义的小工具放 `utils/`（`utils/paths.ts`）。
 - 领域能力放在 `src/capabilities/<id>/main/`：书库、阅读数据和标注在 `src/capabilities/library/`，翻译在 `src/capabilities/translation/`。不要把能力逻辑堆回 core。
 - 平台 IPC handler 放 `src/core/main/ipc/<domain>.ts`，导出 `register<Domain>Ipc(...)`；能力的 IPC handler 放在能力自己的 `main/`，由能力入口注册。
 - 窗口与 Electron 加固在 `window.ts`：保持 `sandbox`、`contextIsolation`，关闭 `nodeIntegration` / `webviewTag`；导航、新窗口、权限请求默认拒绝。

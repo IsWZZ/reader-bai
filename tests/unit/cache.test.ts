@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
-import { clearElectronCaches, type CacheSession } from '../../src/core/main/utils/cache'
+import { clearElectronCaches, type CacheSession } from '../../src/core/main/ipc/cache'
 
 interface CacheSessionMock {
   clearCache: Mock<CacheSession['clearCache']>

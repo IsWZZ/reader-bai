@@ -4,10 +4,10 @@
 
 ## 两层模型
 
-| 层 | 职责 | 目录（目标） |
-| --- | --- | --- |
-| **core** | Electron 生命周期、窗口、IPC 注册表、能力宿主、设置/文件/AI 等平台服务、三栏外壳、槽位、设计 token、通用 UI | `src/core/{main,preload,renderer}` |
-| **capability** | 一个完整的领域切片，自带主进程、桥接、渲染和测试 | `src/capabilities/<id>/{main,preload,renderer,tests}` |
+| 层             | 职责                                                                                                        | 目录（目标）                                          |
+| -------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **core**       | Electron 生命周期、窗口、IPC 注册表、能力宿主、设置/文件/AI 等平台服务、三栏外壳、槽位、设计 token、通用 UI | `src/core/{main,preload,renderer}`                    |
+| **capability** | 一个完整的领域切片，自带主进程、桥接、渲染和测试                                                            | `src/capabilities/<id>/{main,preload,renderer,tests}` |
 
 关键约束：
 

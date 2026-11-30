@@ -1,7 +1,7 @@
 ---
 paths:
-  - "src/core/renderer/lib/locales/*.ts"
-  - "src/capabilities/*/renderer/lib/locales/*.ts"
+  - 'src/core/renderer/lib/locales/*.ts'
+  - 'src/capabilities/*/renderer/lib/locales/*.ts'
 ---
 
 # 中英文语言包必须成对同步修改

@@ -23,13 +23,13 @@ Offline-first — reading, library management, and annotations need no network; 
 
 ## Features
 
-| Module                 | Description                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------- |
-| 📚 Local library       | Import PDFs, organize by spaces, and manage metadata                                        |
-| 📖 PDF reading         | Lazy rendering, zoom, and cross-page text selection powered by pdf.js                       |
-| 🖍 Annotations          | Highlights and underlines, persisted per paper                                              |
+| Module                 | Description                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------- |
+| 📚 Local library       | Import PDFs, organize by spaces, and manage metadata                                               |
+| 📖 PDF reading         | Lazy rendering, zoom, and cross-page text selection powered by pdf.js                              |
+| 🖍 Annotations          | Highlights and underlines, persisted per paper                                                     |
 | 🌐 Selection translate | Click a word or double-click a sentence to translate it in the side panel; runs in its own process |
-| 🤖 Metadata extraction | Multiple model configs, metadata extraction on import (AI + Crossref)                       |
+| 🤖 Metadata extraction | Multiple model configs, metadata extraction on import (AI + Crossref)                              |
 
 > Only layer A (platform core) and the B-layer translation module are implemented. The layer C
 > plugin host and layer D cloud services are not developed yet; see
@@ -97,12 +97,12 @@ conventions are in [src/capabilities/CLAUDE.md](src/capabilities/CLAUDE.md).
 
 The long-term goal of `reader-bai` is an academic paper workbench, organized in four layers:
 
-| Layer                      | Contents                                                                              | Status         |
-| -------------------------- | ------------------------------------------------------------------------------------- | -------------- |
-| **A. Platform core**       | Library, reading, annotations, settings                                               | Basic support  |
+| Layer                      | Contents                                                                                           | Status                |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | --------------------- |
+| **A. Platform core**       | Library, reading, annotations, settings                                                            | Basic support         |
 | **B. Built-in modules**    | Translation, knowledge base, cloud lookup entry points, writing, recommendations, community client | Translation available |
-| **C. Third-party plugins** | Replaceable implementations such as search sources, model providers, export formats   | Deferred       |
-| **D. Cloud services**      | Account, sync, recommendations, community and search proxy backend                    | Planned        |
+| **C. Third-party plugins** | Replaceable implementations such as search sources, model providers, export formats                | Deferred              |
+| **D. Cloud services**      | Account, sync, recommendations, community and search proxy backend                                 | Planned               |
 
 Layering rules, extension points, and roadmap phases are in [docs/architecture.md](docs/architecture.md).
 
