@@ -43,18 +43,6 @@ declare global {
     activeId: string
   }
 
-  interface TranslationRequest {
-    requestId: string
-    source: string
-    profileId: string
-  }
-
-  /** 主进程流式返回的翻译增量 */
-  interface TranslationChunk {
-    requestId: string
-    delta: string
-  }
-
   interface LibrarySettings {
     /** 当前生效的论文库目录 */
     directory: string

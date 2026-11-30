@@ -46,6 +46,7 @@ app.whenReady().then(async () => {
   // 2.1 阅读本地的设置文件 settings.json
   const settings = createSettingsStore(paths.settingsFile, paths.papersDirectory)
   // 单次 AI 请求：翻译宿主和论文解析共用，Key 只在这里解密
+  // 构建的ai接口，并不是维护的json文件
   const requester = createAiRequester(settings)
   // 书库、阅读数据和标注属于必选能力；只通过平台注入的服务访问外部资源
   const libraryCapability = createLibraryCapability({
